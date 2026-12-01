@@ -229,14 +229,6 @@ Goal: Configure AWS CLI on the Codespace and verify the AWS identity used for th
 1. In the Codespace, install AWS CLI v2 if it is missing. Keep the installer outside your Git checkout.
 
    ```bash
-   mkdir -p "$HOME/lab09-aws-cli"
-   ```
-
-   ```bash
-   cd "$HOME/lab09-aws-cli"
-   ```
-
-   ```bash
    curl -fL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
    ```
 
