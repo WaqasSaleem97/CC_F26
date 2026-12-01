@@ -86,7 +86,7 @@ Missing, unclear, incorrectly named, misplaced, edited, or copied evidence may r
 
 ### Required Screenshot Filenames
 
-These are the 44 required Lab 9 guided-task screenshot filenames, including cleanup evidence. Save them inside `Labs/Lab09/screenshots/` using the exact names below. Exam evaluation screenshots, if assigned separately, are not part of this list.
+These are the 43 required Lab 9 guided-task screenshot filenames, including cleanup evidence. Save them inside `Labs/Lab09/screenshots/` using the exact names below. Exam evaluation screenshots, if assigned separately, are not part of this list.
 
 ```text
 task1_gh_install.png
@@ -94,7 +94,6 @@ task1_gh_auth_login.png
 task1_codespace_list.png
 task1_codespace_ssh_connected.png
 task2_aws_install_and_version.png
-task2_aws_configure_and_files.png
 task2_aws_get_caller_identity.png
 task3_create_security_group_output.png
 task3_describe_sg_before_ingress.png
@@ -196,19 +195,19 @@ Goal: Use GitHub CLI on Windows to create a Codespace for your `CC` repository, 
 
    - Save screenshot as: `task1_codespace_list.png` — show the Codespace name and its `CC` repository in the CLI listing.
 
-4. Connect to the Codespace. Replace `CODESPACE_NAME` with its name from the list.
+4. Connect to the Codespace from Windows PowerShell.
 
    ```powershell
-   gh codespace ssh -c CODESPACE_NAME
+   gh codespace ssh
    ```
 
-   At the Linux prompt, check your working directory:
+   Select the Codespace for your `CC` repository when prompted. At the Linux prompt, check your working directory:
 
    ```bash
    pwd
    ```
 
-   Run Tasks 2–8 and the AWS cleanup inside this Codespace. If you reconnect later, restore the shell variables and profile set in the guided steps.
+   Run Tasks 2–8 and the AWS cleanup inside this Codespace. Keep the AWS resource IDs you record in the guided steps so you can use them if you reconnect.
 
    - Save screenshot as: `task1_codespace_ssh_connected.png` — show the SSH command and the resulting Codespace terminal prompt.
 
@@ -257,38 +256,45 @@ Goal: Configure AWS CLI on the Codespace and verify the AWS identity used for th
 
    - Save screenshot as: `task2_aws_install_and_version.png` — show the AWS CLI v2 version and completed installation if applicable.
 
-2. Configure a profile called `lab9` using your authorized AWS lab operator's access key and secret access key. Enter `me-central-1` as the default region and `json` as the default output. Complete the credential entry before taking screenshots.
+2. Run `aws configure` with your authorized AWS lab operator's credentials.
 
    ```bash
-   aws configure --profile lab9
+   aws configure
    ```
 
-   Select that profile for the rest of the lab and disable paging:
+   When prompted, enter:
+
+   - AWS Access Key ID
+   - AWS Secret Access Key
+   - Default region name: `me-central-1`
+   - Default output format: `json`
+
+3. Check the two files created by AWS CLI in your own terminal.
 
    ```bash
-   export AWS_PROFILE=lab9
-   ```
-
-   ```bash
-   export AWS_PAGER=""
-   ```
-
-   Check the saved region and output format:
-
-   ```bash
-   aws configure get region
+   cat ~/.aws/credentials
    ```
 
    ```bash
-   aws configure get output
+   cat ~/.aws/config
    ```
 
-   - Save screenshot as: `task2_aws_configure_and_files.png` — show the region and output checks with `me-central-1` and `json`. Keep the credential entry and file contents out of frame.
+   No screenshot is required for `aws configure` or either file check. The credentials file shows your access keys. Clear those values from the visible terminal before capturing the next screenshot, and keep them out of Git and your solution PDF.
 
-3. Verify the operator identity. Use this account for the resource creation and cleanup steps.
+4. Verify the operator identity. Use this account for the resource creation and cleanup steps.
 
    ```bash
    aws sts get-caller-identity
+   ```
+
+   Expected output (example):
+
+   ```json
+   {
+       "UserId": "EXAMPLEUSERID1234567890",
+       "Account": "123456789012",
+       "Arn": "arn:aws:iam::123456789012:user/ExampleUser"
+   }
    ```
 
    Check the returned `Arn` and confirm it is your authorized lab operator.
@@ -298,7 +304,6 @@ Goal: Configure AWS CLI on the Codespace and verify the AWS identity used for th
 **Screenshots Required:**
 
 - `task2_aws_install_and_version.png`
-- `task2_aws_configure_and_files.png`
 - `task2_aws_get_caller_identity.png`
 
 ---
@@ -309,72 +314,58 @@ Goal: Create a security group in your lab VPC, then allow SSH and HTTP from the 
 
 ### Steps
 
-1. In the AWS VPC console for `me-central-1`, find your lab VPC. In your Codespace, replace `vpc-REPLACE_ME` with that VPC ID and create a group named `MySecurityGroup`.
+1. In the AWS VPC console for `me-central-1`, find your lab VPC. Replace `vpc-EXAMPLE1234567890` in the command with your VPC ID.
 
    ```bash
-   VPC_ID='vpc-REPLACE_ME'
+   aws ec2 create-security-group --group-name 'MySecurityGroup' \
+     --description 'My Security Group' \
+     --vpc-id 'vpc-EXAMPLE1234567890'
    ```
 
-   ```bash
-   aws ec2 create-security-group \
-     --group-name MySecurityGroup \
-     --description 'Lab 09 security group' \
-     --vpc-id "$VPC_ID"
-   ```
-
-   Copy the returned `GroupId` into the next variable:
-
-   ```bash
-   SG_ID='sg-REPLACE_ME'
-   ```
+   Note the `GroupId` in the output. Replace `sg-EXAMPLE1234567890` with that ID wherever it appears in the lab.
 
    - Save screenshot as: `task3_create_security_group_output.png` — show the create command and its returned security group ID.
 
 2. Inspect the group before adding any ingress rules.
 
    ```bash
-   aws ec2 describe-security-groups --group-ids "$SG_ID"
+   aws ec2 describe-security-groups --group-ids sg-EXAMPLE1234567890
    ```
 
    - Save screenshot as: `task3_describe_sg_before_ingress.png` — show the new group and its empty `IpPermissions` list.
 
-3. Find the public IPv4 address used by the Codespace and keep it in the current shell.
+3. Find the public IP address from inside the Codespace.
 
    ```bash
-   CODESPACE_IP=$(curl -4fsS https://icanhazip.com)
+   curl icanhazip.com
    ```
 
-   ```bash
-   printf '%s\n' "$CODESPACE_IP"
-   ```
-
-   Use the IPv4 address shown. A `/32` CIDR allows just that address.
+   Use the IPv4 address in the next two steps. If the output is an IPv6 address, repeat the lookup with `curl -4 https://icanhazip.com`.
 
    - Save screenshot as: `task3_codespace_public_ip.png` — show the lookup and the public IPv4 address from the Codespace.
 
-4. Add inbound TCP port 22 for the Codespace's IPv4 address, then verify the rule.
+4. Add inbound TCP port 22 for the Codespace. Replace `<XXX.XXX.XXX.XXX>` with the IPv4 address from Step 3, keeping the `/32` suffix to allow just that address.
 
    ```bash
    aws ec2 authorize-security-group-ingress \
-     --group-id "$SG_ID" \
+     --group-id sg-EXAMPLE1234567890 \
      --protocol tcp \
      --port 22 \
-     --cidr "$CODESPACE_IP/32"
+     --cidr '<XXX.XXX.XXX.XXX>/32'
    ```
 
    ```bash
-   aws ec2 describe-security-groups --group-ids "$SG_ID" \
-     --query 'SecurityGroups[0].IpPermissions' --output json
+   aws ec2 describe-security-groups --group-ids sg-EXAMPLE1234567890
    ```
 
    - Save screenshot as: `task3_authorize_ssh_and_describe.png` — show the SSH rule creation and port 22 with the `/32` source in the verification output.
 
-5. Add inbound TCP port 80 from the same address using `--ip-permissions` with JSON.
+5. Add inbound TCP port 80 from the same IPv4 address. Replace `<XXX.XXX.XXX.XXX>` again inside the JSON.
 
    ```bash
    aws ec2 authorize-security-group-ingress \
-     --group-id "$SG_ID" \
-     --ip-permissions "[{\"IpProtocol\":\"tcp\",\"FromPort\":80,\"ToPort\":80,\"IpRanges\":[{\"CidrIp\":\"$CODESPACE_IP/32\"}]}]"
+     --group-id 'sg-EXAMPLE1234567890' \
+     --ip-permissions '{"FromPort":80,"ToPort":80,"IpProtocol":"tcp","IpRanges":[{"CidrIp":"<XXX.XXX.XXX.XXX>/32"}]}'
    ```
 
    - Save screenshot as: `task3_authorize_http_and_describe.png` — show the HTTP rule command and its response.
@@ -382,9 +373,7 @@ Goal: Create a security group in your lab VPC, then allow SSH and HTTP from the 
 6. Verify both rules together.
 
    ```bash
-   aws ec2 describe-security-groups --group-ids "$SG_ID" \
-     --query 'SecurityGroups[0].IpPermissions[].{From:FromPort,To:ToPort,Sources:IpRanges[*].CidrIp}' \
-     --output json
+   aws ec2 describe-security-groups --group-ids sg-EXAMPLE1234567890
    ```
 
    - Save screenshot as: `task3_describe_sg_final.png` — show port 22 and port 80 and the expected `/32` source for each.
@@ -439,49 +428,41 @@ Goal: Launch an Amazon Linux 2023 instance in the task's VPC, connect through SS
 
    - Save screenshot as: `task4_describe_keypairs.png` — show the key-pair description. Keep the key pair until cleanup.
 
-3. Choose a public subnet in the same VPC as `$SG_ID`, with a route to an internet gateway. Set its ID in `SUBNET_ID`, then get the current Amazon Linux 2023 x86_64 AMI for the selected region.
+3. Choose a public subnet in the same VPC as the security group you created in Task 3. The subnet needs a route to an internet gateway. Look up the current Amazon Linux 2023 x86_64 AMI for `me-central-1`:
 
    ```bash
-   SUBNET_ID='subnet-REPLACE_ME'
-   ```
-
-   ```bash
-   AMI_ID=$(aws ssm get-parameter \
+   aws ssm get-parameter \
      --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
-     --query 'Parameter.Value' --output text)
+     --query 'Parameter.Value' --output text
    ```
 
-   If your lab operator cannot read the SSM parameter, copy the Amazon Linux 2023 x86_64 AMI ID from the EC2 launch page in `me-central-1` and assign it to `AMI_ID`. Use one `t3.micro` for this exercise:
+   If your lab operator cannot read the SSM parameter, copy the Amazon Linux 2023 x86_64 AMI ID from the EC2 launch page in `me-central-1`. Replace `ami-EXAMPLE1234567890`, `sg-EXAMPLE1234567890`, and `subnet-EXAMPLE1234567890` in the launch command with your AMI, security group, and subnet IDs.
 
    ```bash
    aws ec2 run-instances \
-     --image-id "$AMI_ID" \
+     --image-id ami-EXAMPLE1234567890 \
      --count 1 \
      --instance-type t3.micro \
      --key-name MyED25519Key \
-     --security-group-ids "$SG_ID" \
-     --subnet-id "$SUBNET_ID" \
+     --security-group-ids sg-EXAMPLE1234567890 \
+     --subnet-id subnet-EXAMPLE1234567890 \
      --associate-public-ip-address \
      --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=MyServer}]' \
      --query 'Instances[0].{InstanceId:InstanceId,State:State.Name}' --output table
    ```
 
-   Save the returned instance ID:
-
-   ```bash
-   INSTANCE_ID='i-REPLACE_ME'
-   ```
+   Note the returned instance ID. Replace `i-EXAMPLE1234567890` with that ID in all remaining commands.
 
    - Save screenshot as: `task4_run_instances_output.png` — show the launch command and its returned instance ID.
 
 4. Wait for the instance checks to pass, then display its public IPv4 address.
 
    ```bash
-   aws ec2 wait instance-status-ok --instance-ids "$INSTANCE_ID"
+   aws ec2 wait instance-status-ok --instance-ids i-EXAMPLE1234567890
    ```
 
    ```bash
-   aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \
+   aws ec2 describe-instances --instance-ids i-EXAMPLE1234567890 \
      --query 'Reservations[].Instances[].[InstanceId,PublicIpAddress]' --output table
    ```
 
@@ -508,19 +489,19 @@ Goal: Launch an Amazon Linux 2023 instance in the task's VPC, connect through SS
 6. Back in the Codespace, stop the instance, wait until it stops, and start it again.
 
    ```bash
-   aws ec2 stop-instances --instance-ids "$INSTANCE_ID"
+   aws ec2 stop-instances --instance-ids i-EXAMPLE1234567890
    ```
 
    ```bash
-   aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+   aws ec2 wait instance-stopped --instance-ids i-EXAMPLE1234567890
    ```
 
    ```bash
-   aws ec2 start-instances --instance-ids "$INSTANCE_ID"
+   aws ec2 start-instances --instance-ids i-EXAMPLE1234567890
    ```
 
    ```bash
-   aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+   aws ec2 wait instance-running --instance-ids i-EXAMPLE1234567890
    ```
 
    The public IP can change after a stop and start. Keep the instance running for Tasks 5–8. Terminate it during cleanup.
@@ -719,7 +700,7 @@ Goal: Create the practice IAM group and user. Give the user console access, then
 
    - Save screenshot as: `task6_create_access_key_output.png` — show the create command with its output redirected and the active key metadata. Keep the key values private.
 
-6. Start a child Bash shell. Load and export the practice user's credentials in this shell so the parent shell keeps the lab operator profile.
+6. Start a child Bash shell. Load and export the practice user's credentials in this shell so the parent shell keeps the lab operator credentials.
 
    ```bash
    bash
@@ -803,21 +784,21 @@ Goal: Use `--filters` to select instances before using `--query` to extract the 
 
    - Save screenshot as: `task7_filter_by_instance_type.png` — show the instance-type filter and the matching instance IDs.
 
-3. List the instances in the subnet selected in Task 4.
+3. List the instances in the subnet selected in Task 4. Replace `subnet-EXAMPLE1234567890` with your subnet ID.
 
    ```bash
    aws ec2 describe-instances \
-     --filters "Name=subnet-id,Values=$SUBNET_ID" \
+     --filters "Name=subnet-id,Values=subnet-EXAMPLE1234567890" \
      --query 'Reservations[].Instances[].InstanceId' --output table
    ```
 
    - Save screenshot as: `task7_filter_by_subnet.png` — show the subnet filter and the matching instance IDs.
 
-4. List the instances in the VPC selected in Task 3.
+4. List the instances in the VPC selected in Task 3. Replace `vpc-EXAMPLE1234567890` with your VPC ID.
 
    ```bash
    aws ec2 describe-instances \
-     --filters "Name=vpc-id,Values=$VPC_ID" \
+     --filters "Name=vpc-id,Values=vpc-EXAMPLE1234567890" \
      --query 'Reservations[].Instances[].InstanceId' --output table
    ```
 
@@ -878,48 +859,48 @@ Goal: Use `--query` and table output to report specific fields from `describe-in
 
 ## Cleanup: Remove Lab Resources
 
-Goal: Remove the resources created for this lab after capturing the guided evidence. Keep using the lab operator profile in `me-central-1` for EC2.
+Goal: Remove the resources created for this lab after capturing the guided evidence. Keep using your lab operator credentials in `me-central-1` for EC2.
 
 ### Steps
 
-1. Before terminating `MyServer`, save the root EBS volume ID so you can check it after termination.
+1. Before terminating `MyServer`, look up its root EBS volume ID. Replace `i-EXAMPLE1234567890` with your instance ID in each command.
 
    ```bash
-   ROOT_VOLUME_ID=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \
-     --query 'Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId' --output text)
+   aws ec2 describe-instances --instance-ids i-EXAMPLE1234567890 \
+     --query 'Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId' --output text
    ```
 
    ```bash
-   aws ec2 terminate-instances --instance-ids "$INSTANCE_ID"
+   aws ec2 terminate-instances --instance-ids i-EXAMPLE1234567890
    ```
 
    ```bash
-   aws ec2 wait instance-terminated --instance-ids "$INSTANCE_ID"
+   aws ec2 wait instance-terminated --instance-ids i-EXAMPLE1234567890
    ```
 
    - Save screenshot as: `cleanup_terminate_instance.png` — show the termination response for the instance you launched in Task 4.
 
-2. Check whether the root volume remains.
+2. Check whether the root volume remains. Replace `vol-EXAMPLE1234567890` with the volume ID from Step 1.
 
    ```bash
-   aws ec2 describe-volumes --filters "Name=volume-id,Values=$ROOT_VOLUME_ID" \
+   aws ec2 describe-volumes --filters "Name=volume-id,Values=vol-EXAMPLE1234567890" \
      --query 'Volumes[].{Volume:VolumeId,State:State}' --output json
    ```
 
    If the root volume is still listed and its state is `available`, remove the lab volume and repeat the check:
 
    ```bash
-   aws ec2 delete-volume --volume-id "$ROOT_VOLUME_ID"
+   aws ec2 delete-volume --volume-id vol-EXAMPLE1234567890
    ```
 
    This lab does not create snapshots. If you created any during the exercise, delete only those lab snapshots in the EC2 console.
 
    - Save screenshot as: `cleanup_delete_volumes_snapshots.png` — show that the lab volume is gone (`[]` from the check), and any lab snapshot cleanup if applicable.
 
-3. Delete the lab security group and key pair once the instance has terminated.
+3. Delete the lab security group and key pair once the instance has terminated. Replace `sg-EXAMPLE1234567890` with your security group ID from Task 3.
 
    ```bash
-   aws ec2 delete-security-group --group-id "$SG_ID"
+   aws ec2 delete-security-group --group-id sg-EXAMPLE1234567890
    ```
 
    ```bash
@@ -929,7 +910,7 @@ Goal: Remove the resources created for this lab after capturing the guided evide
    Verify that both resources are gone:
 
    ```bash
-   aws ec2 describe-security-groups --filters "Name=group-id,Values=$SG_ID" \
+   aws ec2 describe-security-groups --filters "Name=group-id,Values=sg-EXAMPLE1234567890" \
      --query 'SecurityGroups[].GroupId' --output json
    ```
 
@@ -1008,12 +989,12 @@ Goal: Remove the resources created for this lab after capturing the guided evide
 ## Troubleshooting and Notes
 
 - If your Codespace is missing from the list, confirm that GitHub CLI is signed in as the registered account and that your `CC` repository is available to it.
-- If your AWS credentials or region are wrong, check the selected `lab9` profile and repeat `aws sts get-caller-identity`. Leave the child shell from Task 6 before running operator commands.
+- If your AWS credentials or region are wrong, check your default settings with `aws configure` and repeat `aws sts get-caller-identity`. Leave the child shell from Task 6 before running operator commands.
 - If EC2 SSH times out, recheck the current public EC2 IP, the public subnet route, and the Codespace IPv4 address in the port 22 rule. Update the allowed source to the current Codespace `/32` if it changed.
 - If the private key permissions are too open, apply `chmod 400` before connecting. If AWS reports a resource name already exists, use a new lab name and update later references consistently.
 - A bill can include usage that occurred before cleanup. Verify the status of the resources you created and review costs if Billing access is available.
 
-References: [GitHub CLI and Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/using-github-codespaces-with-github-cli), [AWS CLI profiles](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html), [Amazon Linux 2023 on EC2](https://docs.aws.amazon.com/linux/al2023/ug/ec2.html), and [AWS CLI filtering and querying](https://docs.aws.amazon.com/cli/latest/userguide/cli-usage-filter.html).
+References: [GitHub CLI and Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/using-github-codespaces-with-github-cli), [AWS CLI configuration files](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html), [Amazon Linux 2023 on EC2](https://docs.aws.amazon.com/linux/al2023/ug/ec2.html), and [AWS CLI filtering and querying](https://docs.aws.amazon.com/cli/latest/userguide/cli-usage-filter.html).
 
 ---
 
@@ -1064,7 +1045,7 @@ References: [GitHub CLI and Codespaces](https://docs.github.com/en/codespaces/de
 
 - [ ] `README.md` remains inside `Labs/Lab09/`.
 - [ ] `Lab9_Solution.pdf` is inside `Labs/Lab09/` and opens correctly.
-- [ ] All 44 required screenshots are inside `Labs/Lab09/screenshots/` with the listed filenames.
+- [ ] All 43 required screenshots are inside `Labs/Lab09/screenshots/` with the listed filenames.
 - [ ] Terminal and console evidence follows the screenshot and identity rules.
 - [ ] The PDF includes Tasks 1–8 and the AWS cleanup evidence.
 - [ ] I removed the EC2 instance, any remaining lab storage, the security group, key pair, and temporary IAM resources.
