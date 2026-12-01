@@ -383,19 +383,11 @@ Goal: Create a security group in your lab VPC, then allow SSH and HTTP from the 
 
 ## Task 4: Create a Key Pair and Launch an EC2 Instance
 
-Goal: Launch an Amazon Linux 2023 instance in the task's VPC, connect through SSH, then stop and start it.
+Goal: Create an ED25519 key pair, launch an EC2 instance, connect over SSH, then stop and start it.
 
 ### Steps
 
-1. Create an ED25519 key pair and save the PEM file outside your Git checkout. Use a fresh key-pair name and path if one already exists; use the same name and path in the later commands.
-
-   ```bash
-   mkdir -p "$HOME/.ssh"
-   ```
-
-   ```bash
-   umask 077
-   ```
+1. Create the key pair from a directory outside your `CC` checkout. The command writes `MyED25519Key.pem` in your current directory. Keep the file private and use the same directory for SSH.
 
    ```bash
    aws ec2 create-key-pair \
@@ -403,102 +395,87 @@ Goal: Launch an Amazon Linux 2023 instance in the task's VPC, connect through SS
      --key-type ed25519 \
      --key-format pem \
      --query 'KeyMaterial' \
-     --output text > "$HOME/.ssh/MyED25519Key.pem"
+     --output text > MyED25519Key.pem
    ```
+
+   - Save screenshot as: `task4_create_keypair_output.png` — show the create command after it completes. Keep the PEM contents out of the screenshot.
+
+2. List the key pairs and find `MyED25519Key`.
 
    ```bash
-   ls -l "$HOME/.ssh/MyED25519Key.pem"
+   aws ec2 describe-key-pairs
    ```
 
-   - Save screenshot as: `task4_create_keypair_output.png` — show the create command and the new PEM filename and permissions. Keep the file contents private.
+   - Save screenshot as: `task4_describe_keypairs.png` — show the key pair in the list.
 
-2. Confirm that AWS lists the key pair.
+3. Reference only: this is how to delete the key pair. Keep it until cleanup. No screenshot is required here.
 
    ```bash
-   aws ec2 describe-key-pairs --key-names MyED25519Key
+   aws ec2 delete-key-pair --key-name MyED25519Key # Info: shows how to delete
    ```
 
-   - Save screenshot as: `task4_describe_keypairs.png` — show the key-pair description. Keep the key pair until cleanup.
-
-3. Choose a public subnet in the same VPC as the security group you created in Task 3. The subnet needs a route to an internet gateway. Look up the current Amazon Linux 2023 x86_64 AMI for `me-central-1`:
-
-   ```bash
-   aws ssm get-parameter \
-     --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
-     --query 'Parameter.Value' --output text
-   ```
-
-   If your lab operator cannot read the SSM parameter, copy the Amazon Linux 2023 x86_64 AMI ID from the EC2 launch page in `me-central-1`. Replace `ami-EXAMPLE1234567890`, `sg-EXAMPLE1234567890`, and `subnet-EXAMPLE1234567890` in the launch command with your AMI, security group, and subnet IDs.
+4. Launch the EC2 instance. Replace the example AMI, security group, and subnet IDs with your own values. Find the AMI in the EC2 console for your region. Use an x86_64 Amazon Linux AMI and a public subnet in the same VPC as your security group, with automatic public IPv4 assignment enabled.
 
    ```bash
    aws ec2 run-instances \
-     --image-id ami-EXAMPLE1234567890 \
+     --image-id ami-05e66df2bafcb7dea \
      --count 1 \
      --instance-type t3.micro \
      --key-name MyED25519Key \
      --security-group-ids sg-EXAMPLE1234567890 \
      --subnet-id subnet-EXAMPLE1234567890 \
-     --associate-public-ip-address \
-     --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=MyServer}]' \
-     --query 'Instances[0].{InstanceId:InstanceId,State:State.Name}' --output table
+     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=MyServer}]"
    ```
 
-   Note the returned instance ID. Replace `i-EXAMPLE1234567890` with that ID in all remaining commands.
+   Note the returned `InstanceId`. Use it in place of `i-EXAMPLE1234567890` in later commands.
 
-   - Save screenshot as: `task4_run_instances_output.png` — show the launch command and its returned instance ID.
+   - Save screenshot as: `task4_run_instances_output.png` — show the launch command and the returned instance ID.
 
-4. Wait for the instance checks to pass, then display its public IPv4 address.
-
-   ```bash
-   aws ec2 wait instance-status-ok --instance-ids i-EXAMPLE1234567890
-   ```
+5. Find the public IP address listed for your instance ID.
 
    ```bash
-   aws ec2 describe-instances --instance-ids i-EXAMPLE1234567890 \
-     --query 'Reservations[].Instances[].[InstanceId,PublicIpAddress]' --output table
+   aws ec2 describe-instances \
+     --query "Reservations[*].Instances[*].[InstanceId,PublicIpAddress]" \
+     --output table
    ```
 
    - Save screenshot as: `task4_describe_instances_public_ip.png` — show your instance ID and public IP in the table.
 
-5. Set the private key permissions and SSH from the Codespace into the EC2 instance. Replace `EC2_PUBLIC_IP` with the address from the previous step.
+6. Connect to the instance from the Codespace. Replace `<public-ip-address>` with the address from Step 5.
 
    ```bash
-   chmod 400 "$HOME/.ssh/MyED25519Key.pem"
+   ssh -i MyED25519Key.pem ec2-user@<public-ip-address>
+   ```
+
+   If SSH reports that the private key permissions are too open, fix the permissions and retry.
+
+   ```bash
+   chmod 400 MyED25519Key.pem
    ```
 
    ```bash
-   ssh -i "$HOME/.ssh/MyED25519Key.pem" ec2-user@EC2_PUBLIC_IP
+   ssh -i MyED25519Key.pem ec2-user@<public-ip-address>
    ```
 
-   If SSH prompts you to trust the host key, verify it against the instance's system log in the EC2 console. After capturing the connected terminal, return to the Codespace:
+   - Save screenshot as: `task4_ssh_permissions_and_connection.png` — show the successful SSH connection. Include the permissions error and fix if they were needed.
 
-   ```bash
-   exit
-   ```
-
-   - Save screenshot as: `task4_ssh_permissions_and_connection.png` — show `chmod 400`, the SSH command, and the Amazon Linux `ec2-user` prompt together, before running `exit`.
-
-6. Back in the Codespace, stop the instance, wait until it stops, and start it again.
+7. Return to the Codespace terminal. Stop your instance, wait for it to show as `stopped` in the EC2 console, then start it again. Replace the example instance ID in both commands.
 
    ```bash
    aws ec2 stop-instances --instance-ids i-EXAMPLE1234567890
    ```
 
    ```bash
-   aws ec2 wait instance-stopped --instance-ids i-EXAMPLE1234567890
-   ```
-
-   ```bash
    aws ec2 start-instances --instance-ids i-EXAMPLE1234567890
    ```
 
+   - Save screenshot as: `task4_stop_and_start.png` — show the stop and start results for the same instance.
+
+   Reference only: the termination command below is for cleanup. Keep the instance for the later tasks.
+
    ```bash
-   aws ec2 wait instance-running --instance-ids i-EXAMPLE1234567890
+   aws ec2 terminate-instances --instance-ids i-EXAMPLE1234567890 # Don't run this command
    ```
-
-   The public IP can change after a stop and start. Keep the instance running for Tasks 5–8. Terminate it during cleanup.
-
-   - Save screenshot as: `task4_stop_and_start.png` — show the stop and start commands with the state changes for the same instance.
 
 **Screenshots Required:**
 
@@ -513,57 +490,57 @@ Goal: Launch an Amazon Linux 2023 instance in the task's VPC, connect through SS
 
 ## Task 5: Inspect AWS Resources with Describe Commands
 
-Goal: Use the EC2 `describe-*` commands to find AWS resources and regional settings.
+Goal: Use `describe` commands to list and inspect AWS resources.
 
 ### Steps
 
-1. Describe security groups from the Codespace.
+1. Describe security groups in the Codespace.
 
    ```bash
    aws ec2 describe-security-groups
    ```
 
-   - Save screenshot as: `task5_describe_security_groups.png` — show the command and the security group you created.
+   - Save screenshot as: `task5_describe_security_groups.png` — show the security groups and find your lab group.
 
-2. Describe VPCs from the Codespace.
+2. Describe VPCs in the Codespace.
 
    ```bash
    aws ec2 describe-vpcs
    ```
 
-   - Save screenshot as: `task5_describe_vpcs.png` — show the command and your VPC ID and CIDR.
+   - Save screenshot as: `task5_describe_vpcs.png` — show the VPC list and your lab VPC.
 
-3. Describe subnets from the Codespace.
+3. Describe subnets in the Codespace.
 
    ```bash
    aws ec2 describe-subnets
    ```
 
-   - Save screenshot as: `task5_describe_subnets.png` — show the command and your EC2 subnet and its availability zone.
+   - Save screenshot as: `task5_describe_subnets.png` — show the subnet list and the subnet you used.
 
-4. Describe instances from the Codespace.
+4. Describe instances in the Codespace.
 
    ```bash
    aws ec2 describe-instances
    ```
 
-   - Save screenshot as: `task5_describe_instances.png` — show the command and your `MyServer` instance and state.
+   - Save screenshot as: `task5_describe_instances.png` — show the instance list and identify your lab instance.
 
-5. Describe regions from the Codespace.
+5. Describe regions in the Codespace.
 
    ```bash
    aws ec2 describe-regions
    ```
 
-   - Save screenshot as: `task5_describe_regions.png` — show the command and the enabled region entries.
+   - Save screenshot as: `task5_describe_regions.png` — show the regions returned by the command.
 
-6. Describe availability zones from the Codespace.
+6. Describe availability zones in the Codespace.
 
    ```bash
    aws ec2 describe-availability-zones
    ```
 
-   - Save screenshot as: `task5_describe_availability_zones.png` — show the command and the availability zones for the configured region.
+   - Save screenshot as: `task5_describe_availability_zones.png` — show the availability zones returned by the command.
 
 **Screenshots Required:**
 
@@ -578,165 +555,142 @@ Goal: Use the EC2 `describe-*` commands to find AWS resources and regional setti
 
 ## Task 6: Manage IAM Users, Policies, and Access Keys
 
-Goal: Create the practice IAM group and user. Give the user console access, then compare the practice user's CLI permissions with the lab operator's permissions.
+Goal: Create an IAM group and user, attach a policy, set up console access, and test permissions with the practice user's access keys.
 
 ### Steps
 
-1. Create and verify `MyGroupCli` and `MyUserCli` in the lab account. Use names that are available for this exercise.
+1. Create `MyGroupCli` and `MyUserCli`, then check their details.
 
    ```bash
-   aws iam create-group --group-name MyGroupCli --query 'Group.GroupName' --output text
+   aws iam create-group --group-name MyGroupCli
    ```
 
    ```bash
-   aws iam get-group --group-name MyGroupCli --query 'Group.Arn' --output text
+   aws iam get-group --group-name MyGroupCli
    ```
 
    ```bash
-   aws iam create-user --user-name MyUserCli --query 'User.UserName' --output text
+   aws iam create-user --user-name MyUserCli
    ```
 
    ```bash
-   aws iam get-user --user-name MyUserCli --query 'User.Arn' --output text
+   aws iam get-user --user-name MyUserCli
    ```
 
-   - Save screenshot as: `task6_create_group_and_user.png` — show the group and user creation commands and their verification outputs together.
+   - Save screenshot as: `task6_create_group_and_user.png` — show the group and user creation and their details.
 
-2. Add the practice user to the group and verify the membership.
+2. Add the user to the group and verify the membership.
 
    ```bash
    aws iam add-user-to-group --user-name MyUserCli --group-name MyGroupCli
    ```
 
    ```bash
-   aws iam get-group --group-name MyGroupCli --query 'Users[].UserName' --output table
+   aws iam get-group --group-name MyGroupCli
    ```
 
-   - Save screenshot as: `task6_add_user_to_group_and_verify.png` — show the add command and `MyUserCli` in the group.
+   - Save screenshot as: `task6_add_user_to_group_and_verify.png` — show MyUserCli in the group details.
 
-3. List a few AWS managed policies with `EC2` in their names and look up the ARN for `AmazonEC2FullAccess`.
-
-   ```bash
-   aws iam list-policies --scope AWS \
-     --query "Policies[?contains(PolicyName, 'EC2')].PolicyName | [0:5]" --output table
-   ```
+3. List policies that mention EC2 and find the ARN for `AmazonEC2FullAccess`.
 
    ```bash
-   aws iam list-policies --scope AWS \
-     --query 'Policies[?PolicyName==`AmazonEC2FullAccess`].{Name:PolicyName,Arn:Arn}' \
-     --output table
-   ```
-
-   Attach the policy to the practice group in your lab account and confirm it is listed:
-
-   ```bash
-   aws iam attach-group-policy --group-name MyGroupCli \
-     --policy-arn arn:aws:iam::aws:policy/AmazonEC2FullAccess
+   aws iam list-policies \
+     --query "Policies[?contains(PolicyName, 'EC2')].{Name:PolicyName}" \
+     --output text
    ```
 
    ```bash
-   aws iam list-attached-group-policies --group-name MyGroupCli \
-     --query 'AttachedPolicies[].PolicyName' --output table
+   aws iam list-policies --query 'Policies[?PolicyName==`AmazonEC2FullAccess`].{Name:PolicyName, ARN:Arn}' --output table
    ```
 
-   - Save screenshot as: `task6_policy_list_and_attach.png` — show the policy lookup, attach command, and the attached policy in the verification output.
-
-4. Create a console login for `MyUserCli`. Temporarily attach the password-change policy, then enter a password that meets the lab account's policy. Bash keeps the typed password hidden.
+   Replace `arn:aws:iam::aws:policy/EXAMPLEPolicyName` with the ARN returned by the lookup. Attach it to `MyGroupCli` and check the group's attached policies.
 
    ```bash
-   aws iam attach-group-policy --group-name MyGroupCli \
-     --policy-arn arn:aws:iam::aws:policy/IAMUserChangePassword
+   aws iam attach-group-policy \
+     --group-name MyGroupCli \
+     --policy-arn arn:aws:iam::aws:policy/EXAMPLEPolicyName
    ```
 
    ```bash
-   read -r -s -p 'Temporary password for MyUserCli: ' LAB9_PASSWORD
+   aws iam list-attached-group-policies --group-name MyGroupCli
+   ```
+
+   - Save screenshot as: `task6_policy_list_and_attach.png` — show the policy lookup and the attached policy.
+
+4. Create a console login for `MyUserCli`. Replace `<PASSWORD_VALUE>` with a temporary password, using shell quotes if needed. Enter it privately.
+
+   ```bash
+   aws iam create-login-profile \
+     --user-name MyUserCli \
+     --password <PASSWORD_VALUE> \
+     --password-reset-required
+   ```
+
+   Sign in as `MyUserCli` and reset the password. If the practice user cannot change the password, temporarily attach the following policy from the lab operator terminal:
+
+   ```bash
+   aws iam attach-group-policy --group-name MyGroupCli --policy-arn arn:aws:iam::aws:policy/IAMUserChangePassword
+   ```
+
+   Once the password reset succeeds, detach that policy if you attached it.
+
+   ```bash
+   aws iam detach-group-policy --group-name MyGroupCli --policy-arn arn:aws:iam::aws:policy/IAMUserChangePassword
+   ```
+
+   - Save screenshot as: `task6_create_login_profile_and_signin.png` — show the console signed in as MyUserCli after the reset. Keep the password and the command that contains it out of the capture.
+
+5. Create an access key for `MyUserCli`. Save the access key ID and the secret access key privately for the next step and cleanup.
+
+   ```bash
+   aws iam create-access-key --user-name MyUserCli
+   ```
+
+   List the user's access keys.
+
+   ```bash
+   aws iam list-access-keys --user-name MyUserCli
+   ```
+
+   - Save screenshot as: `task6_create_access_key_output.png` — show the key status or creation time from the list output with the key values out of view.
+
+   Reference only: the command below deletes the access key. Keep the key until cleanup.
+
+   ```bash
+   aws iam delete-access-key --user-name MyUserCli --access-key-id <AccessKeyId> # Don't run this command
+   ```
+
+6. In the Codespace, replace the placeholders with the practice user's access key values. Enter the exports and inspect the environment privately. These commands show or contain credentials and do not need a screenshot.
+
+   ```bash
+   export AWS_ACCESS_KEY_ID=<YOUR_ACCESS_KEY_ID>
    ```
 
    ```bash
-   aws iam create-login-profile --user-name MyUserCli \
-     --password "$LAB9_PASSWORD" --password-reset-required
+   export AWS_SECRET_ACCESS_KEY=<YOUR_SECRET_ACCESS_KEY>
    ```
 
    ```bash
-   unset LAB9_PASSWORD
+   printenv | grep AWS_
    ```
 
-   Use the IAM account sign-in URL in a private browser window. Sign in as `MyUserCli` and set a new password at the reset prompt. Once signed in, use your lab operator's Codespace shell to detach the temporary policy:
+   Run the user lookup. Access may be denied under the practice user's EC2 policy.
 
    ```bash
-   aws iam detach-group-policy --group-name MyGroupCli \
-     --policy-arn arn:aws:iam::aws:policy/IAMUserChangePassword
+   aws iam get-user --user-name MyUserCli   # may fail if no permissions
    ```
 
-   - Save screenshot as: `task6_create_login_profile_and_signin.png` — show the login profile result and the signed-in practice user with the terminal and browser tiled. Keep all password fields out of frame.
+   - Save screenshot as: `task6_env_exports_and_get_user_error.png` — show the user lookup and its result. Position the terminal so the exports and environment output are out of view.
 
-5. Create a key for the practice user and save the two values directly to a protected file in your Codespace home directory. Do this once. Keep the file for the authentication test and cleanup.
+7. Exit the Codespace shell to clear the exports.
 
    ```bash
-   umask 077
+   exit   # to clear exports
    ```
 
-   ```bash
-   aws iam create-access-key --user-name MyUserCli \
-     --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text \
-     > "$HOME/.aws/lab9-MyUserCli-key.tsv"
-   ```
+   Reconnect as in Task 1 and repeat `aws iam get-user --user-name MyUserCli` with your lab operator credentials.
 
-   Display only the key's user, creation time, and status:
-
-   ```bash
-   aws iam list-access-keys --user-name MyUserCli \
-     --query 'AccessKeyMetadata[].{User:UserName,Status:Status,Created:CreateDate}' \
-     --output table
-   ```
-
-   - Save screenshot as: `task6_create_access_key_output.png` — show the create command with its output redirected and the active key metadata. Keep the key values private.
-
-6. Start a child Bash shell. Load and export the practice user's credentials in this shell so the parent shell keeps the lab operator credentials.
-
-   ```bash
-   bash
-   ```
-
-   ```bash
-   read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY < "$HOME/.aws/lab9-MyUserCli-key.tsv"
-   ```
-
-   ```bash
-   export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-   ```
-
-   ```bash
-   unset AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
-   ```
-
-   ```bash
-   aws sts get-caller-identity --query Arn --output text
-   ```
-
-   Confirm the ARN ends with `user/MyUserCli`, then try the IAM lookup. `AccessDenied` is expected when this user only has the EC2 policy.
-
-   ```bash
-   aws iam get-user --user-name MyUserCli
-   ```
-
-   - Save screenshot as: `task6_env_exports_and_get_user_error.png` — show the export command, practice user ARN, and IAM lookup result. Keep both credential values out of the screenshot.
-
-7. Exit only the child shell. Check that the parent shell is back to the lab operator identity, then repeat `get-user`.
-
-   ```bash
-   exit
-   ```
-
-   ```bash
-   aws sts get-caller-identity --query Arn --output text
-   ```
-
-   ```bash
-   aws iam get-user --user-name MyUserCli
-   ```
-
-   - Save screenshot as: `task6_after_logout_and_get_user_success.png` — show the operator ARN and the successful lookup of `MyUserCli`.
+   - Save screenshot as: `task6_after_logout_and_get_user_success.png` — show the successful user lookup after reconnecting.
 
 **Screenshots Required:**
 
@@ -752,7 +706,7 @@ Goal: Create the practice IAM group and user. Give the user console access, then
 
 ## Task 7: Filter EC2 Instances by Tag, Type, Subnet, and VPC
 
-Goal: Use `--filters` to select instances before using `--query` to extract the fields you need.
+Goal: Use `--filters` to select instances by tag, instance type, subnet, or VPC.
 
 ### Steps
 
@@ -760,8 +714,9 @@ Goal: Use `--filters` to select instances before using `--query` to extract the 
 
    ```bash
    aws ec2 describe-instances \
-     --filters 'Name=tag:Name,Values=MyServer' \
-     --query 'Reservations[].Instances[].PublicIpAddress' --output text
+     --filters "Name=tag:Name,Values=MyServer" \
+     --query "Reservations[*].Instances[*].PublicIpAddress" \
+     --output text
    ```
 
    - Save screenshot as: `task7_filter_by_tag_public_ip.png` — show the tag filter and the public IP.
@@ -770,28 +725,31 @@ Goal: Use `--filters` to select instances before using `--query` to extract the 
 
    ```bash
    aws ec2 describe-instances \
-     --filters 'Name=instance-type,Values=t3.micro' \
-     --query 'Reservations[].Instances[].InstanceId' --output table
+     --filters "Name=instance-type,Values=t3.micro" \
+     --query "Reservations[].Instances[].InstanceId" \
+     --output table
    ```
 
    - Save screenshot as: `task7_filter_by_instance_type.png` — show the instance-type filter and the matching instance IDs.
 
-3. List the instances in the subnet selected in Task 4. Replace `subnet-EXAMPLE1234567890` with your subnet ID.
+3. List instances in the subnet from Task 4. Replace `subnet-0600df5fa8ce60857` with that subnet ID.
 
    ```bash
    aws ec2 describe-instances \
-     --filters "Name=subnet-id,Values=subnet-EXAMPLE1234567890" \
-     --query 'Reservations[].Instances[].InstanceId' --output table
+     --filters "Name=subnet-id,Values=subnet-0600df5fa8ce60857" \
+     --query "Reservations[*].Instances[*].InstanceId" \
+     --output table
    ```
 
    - Save screenshot as: `task7_filter_by_subnet.png` — show the subnet filter and the matching instance IDs.
 
-4. List the instances in the VPC selected in Task 3. Replace `vpc-EXAMPLE1234567890` with your VPC ID.
+4. List instances in the VPC from Task 3. Replace `vpc-06be85cd81b657192` with that VPC ID.
 
    ```bash
    aws ec2 describe-instances \
-     --filters "Name=vpc-id,Values=vpc-EXAMPLE1234567890" \
-     --query 'Reservations[].Instances[].InstanceId' --output table
+     --filters "Name=vpc-id,Values=vpc-06be85cd81b657192" \
+     --query "Reservations[*].Instances[*].InstanceId" \
+     --output table
    ```
 
    - Save screenshot as: `task7_filter_by_vpc.png` — show the VPC filter and the matching instance IDs.
@@ -807,39 +765,40 @@ Goal: Use `--filters` to select instances before using `--query` to extract the 
 
 ## Task 8: Format AWS CLI Output with Queries
 
-Goal: Use `--query` and table output to report specific fields from `describe-instances`.
+Goal: Use `--query` to choose which instance details to show in a table.
 
 ### Steps
 
-1. Report the instance ID, Name tag, and public IP for `MyServer`.
+1. Report the instance ID, public IP, and Name tag for `MyServer`.
 
    ```bash
    aws ec2 describe-instances \
-     --filters 'Name=tag:Name,Values=MyServer' \
-     --query "Reservations[].Instances[].{ID:InstanceId,IP:PublicIpAddress,Name:Tags[?Key=='Name'].Value | [0]}" \
+     --filters "Name=tag:Name,Values=MyServer" \
+     --query "Reservations[*].Instances[*].[InstanceId,PublicIpAddress,Tags[?Key=='Name'].Value|[0]]" \
      --output table
    ```
 
-   - Save screenshot as: `task8_query_table_instances_name_ip.png` — show the query and the ID, Name, and IP columns.
+   - Save screenshot as: `task8_query_table_instances_name_ip.png` — show the instance ID, public IP, and Name together.
 
 2. Report instance IDs and their states.
 
    ```bash
    aws ec2 describe-instances \
-     --query 'Reservations[].Instances[].{ID:InstanceId,State:State.Name}' --output table
+     --query "Reservations[*].Instances[*].[InstanceId,State.Name]" \
+     --output table
    ```
 
-   - Save screenshot as: `task8_query_table_instance_state.png` — show the query and the instance state table.
+   - Save screenshot as: `task8_query_table_instance_state.png` — show the instance IDs and states in table format.
 
 3. Report instance IDs, types, and availability zones.
 
    ```bash
    aws ec2 describe-instances \
-     --query 'Reservations[].Instances[].{ID:InstanceId,Type:InstanceType,AZ:Placement.AvailabilityZone}' \
+     --query "Reservations[*].Instances[*].[InstanceId,InstanceType,Placement.AvailabilityZone]" \
      --output table
    ```
 
-   - Save screenshot as: `task8_query_table_instance_type_az.png` — show the query and the instance type and availability zone table.
+   - Save screenshot as: `task8_query_table_instance_type_az.png` — show the instance IDs, types, and availability zones in table format.
 
 **Screenshots Required:**
 
@@ -913,14 +872,10 @@ Goal: Remove the resources created for this lab after capturing the guided evide
 
    - Save screenshot as: `cleanup_delete_security_group_and_keypair.png` — show both deletion commands and the empty results from the checks.
 
-4. Delete the practice key, login profile, user, and group created in Task 6.
+4. Delete the practice key, login profile, user, and group created in Task 6. Replace `<AccessKeyId>` with the access key ID you saved.
 
    ```bash
-   LAB_USER_KEY_ID=$(cut -f1 "$HOME/.aws/lab9-MyUserCli-key.tsv")
-   ```
-
-   ```bash
-   aws iam delete-access-key --user-name MyUserCli --access-key-id "$LAB_USER_KEY_ID"
+   aws iam delete-access-key --user-name MyUserCli --access-key-id <AccessKeyId>
    ```
 
    ```bash
@@ -960,11 +915,7 @@ Goal: Remove the resources created for this lab after capturing the guided evide
 
 5. Verify your final EC2 state in the AWS console. In `me-central-1`, filter the instance list by the instance ID from Task 4. A terminated instance can still appear temporarily.
 
-   Confirm there is no running lab instance and check for any remaining lab storage. If your account has access to Billing, review resource charges there. After deleting the AWS key pair and the practice access key, remove their local copies from the Codespace:
-
-   ```bash
-   rm "$HOME/.ssh/MyED25519Key.pem" "$HOME/.aws/lab9-MyUserCli-key.tsv"
-   ```
+   Confirm there is no running lab instance and check for any remaining lab storage. If your account has access to Billing, review resource charges there. After deleting the AWS key pair and the practice access key, remove the local `MyED25519Key.pem` file and the saved practice key values.
 
    - Save screenshot as: `cleanup_summary.png` — show the filtered EC2 console with the instance terminated or absent.
 
@@ -981,7 +932,7 @@ Goal: Remove the resources created for this lab after capturing the guided evide
 ## Troubleshooting and Notes
 
 - If your Codespace is missing from the list, confirm that GitHub CLI is signed in as the registered account and that your `CC` repository is available to it.
-- If your AWS credentials or region are wrong, check your default settings with `aws configure` and repeat `aws sts get-caller-identity`. Leave the child shell from Task 6 before running operator commands.
+- If your AWS credentials or region are wrong, check your default settings with `aws configure` and repeat `aws sts get-caller-identity`. If you are still using the practice credentials from Task 6, exit that Codespace shell and reconnect before running operator commands.
 - If EC2 SSH times out, recheck the current public EC2 IP, the public subnet route, and the Codespace IPv4 address in the port 22 rule. Update the allowed source to the current Codespace `/32` if it changed.
 - If the private key permissions are too open, apply `chmod 400` before connecting. If AWS reports a resource name already exists, use a new lab name and update later references consistently.
 - A bill can include usage that occurred before cleanup. Verify the status of the resources you created and review costs if Billing access is available.
