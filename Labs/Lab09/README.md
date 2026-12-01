@@ -7,8 +7,6 @@
 
 Use GitHub CLI on your Windows host to create and connect to a Codespace for your `CC` repository. Run the AWS commands in the Linux Codespace. Use the browser for AWS console checks and keep your submission files in your existing `CC` repository.
 
-Adapted from [CC_F25 Lab 09](https://github.com/WaqasSaleem97/CC_F25/blob/5490eee82f398eeb11a19fb04a89b34d0b2bdac9/Lab_Tasks/Lab_09/README.md).
-
 ## Lab Objective
 
 Practice managing AWS resources from a GitHub Codespace without relying on the console for each operation.
