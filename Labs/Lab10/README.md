@@ -24,8 +24,8 @@ By the end of this lab, you will be able to:
 
 - A Windows host with PowerShell, a browser, and a local checkout of your GitHub repository named exactly `CC`.
 - GitHub Codespaces access for that repository and a Linux x86_64 Codespace that can use `sudo`.
-- An authorized AWS lab operator with permission to create, tag, describe, and delete VPCs and subnets in `me-central-1`.
-- A default VPC in `me-central-1` for Task 4, with `172.31.48.0/24` available inside its address range.
+- An authorized AWS lab operator with permission to create, tag, describe, and delete VPCs and subnets in `ap-southeast-1`.
+- A default VPC in `ap-southeast-1` for Task 4, with `172.31.48.0/24` available inside its address range.
 
 Use your assigned AWS lab account. Keep the Terraform state and AWS credentials outside Git and complete the cleanup after collecting your evidence.
 
@@ -72,7 +72,7 @@ Keep the original evidence in `Labs/Lab10/screenshots/`. If you include your Ter
 3. Terminal evidence must show the actual prompt, the requested command, and the relevant output.
 4. Show your registered GitHub username in the GitHub CLI account check and the actual Codespace prompt for work in the Codespace. The local Ubuntu VM prompt `<github-username>@ubuntu` does not apply here.
 5. GitHub username comparison is case-insensitive, but its spelling must match your Student Marks Portal registration.
-6. AWS evidence must show the requested identity, resource, or result. Use `me-central-1` for the VPC and subnet checks.
+6. AWS evidence must show the requested identity, resource, or result. Use `ap-southeast-1` for the VPC and subnet checks.
 7. If a step groups commands into one screenshot, show the relevant commands and outputs together. For a long result, show the command and the entries requested in the step.
 8. Keep evidence readable and unedited.
 9. Keep passwords, access keys, tokens, device codes, and credential file contents out of evidence and Git. Capture verification after entering credentials.
@@ -248,7 +248,7 @@ cd ~/cc-lab10-terraform
    aws configure
    ```
 
-   Enter the AWS Access Key ID and AWS Secret Access Key when prompted. Set the default region to `me-central-1` and the output format to `json`.
+   Enter the AWS Access Key ID and AWS Secret Access Key when prompted. Set the default region to `ap-southeast-1` and the output format to `json`.
 
    Check the files privately:
 
@@ -390,7 +390,7 @@ Goal: Provision a VPC and a subnet with Terraform, then verify them with AWS CLI
    resource "aws_subnet" "dev_subnet_1" {
      vpc_id            = aws_vpc.development_vpc.id
      cidr_block        = "10.0.10.0/24"
-     availability_zone = "me-central-1a"
+     availability_zone = "ap-southeast-1a"
    }
    ```
 
@@ -449,7 +449,7 @@ Goal: Read the existing default VPC, create a subnet in it, and practice updatin
    resource "aws_subnet" "dev_subnet_1_existing" {
      vpc_id            = data.aws_vpc.existing_vpc.id
      cidr_block        = "172.31.48.0/24"
-     availability_zone = "me-central-1a"
+     availability_zone = "ap-southeast-1a"
    }
    ```
 
@@ -531,7 +531,7 @@ Goal: Read the existing default VPC, create a subnet in it, and practice updatin
    resource "aws_subnet" "dev_subnet_1" {
      vpc_id            = aws_vpc.development_vpc.id
      cidr_block        = "10.0.10.0/24"
-     availability_zone = "me-central-1a"
+     availability_zone = "ap-southeast-1a"
      tags = {
        Name = "subnet-1-dev"
      }
@@ -540,7 +540,7 @@ Goal: Read the existing default VPC, create a subnet in it, and practice updatin
    resource "aws_subnet" "dev_subnet_1_existing" {
      vpc_id            = data.aws_vpc.existing_vpc.id
      cidr_block        = "172.31.48.0/24"
-     availability_zone = "me-central-1a"
+     availability_zone = "ap-southeast-1a"
      tags = {
        Name = "subnet-1-default"
      }
@@ -708,7 +708,7 @@ Goal: Use output blocks to report IDs, ARNs, and attributes from the resources i
 
    - Save screenshot as: `task6_terraform_outputs_basic.png` — show the VPC and subnet IDs and ARNs in the outputs.
 
-2. Keep those blocks and add outputs for `cidr_block`, `region`, `tags.Name`, and `tags_all` for each resource. The AWS provider v6 exposes the `region` attribute. The subnet's region is `me-central-1`, and its availability zone is `me-central-1a`.
+2. Keep those blocks and add outputs for `cidr_block`, `region`, `tags.Name`, and `tags_all` for each resource. The AWS provider v6 exposes the `region` attribute. The subnet's region is `ap-southeast-1`, and its availability zone is `ap-southeast-1a`.
 
    ```hcl
    output "dev-vpc-cidr_block" {
@@ -789,7 +789,7 @@ Goal: Use output blocks to report IDs, ARNs, and attributes from the resources i
 
 - If your Codespace is missing, verify the active GitHub account and check that the Codespace belongs to your `CC` repository.
 - If AWS CLI or Terraform reaches the wrong account or region, check the configuration and repeat `aws sts get-caller-identity` before applying or destroying resources.
-- If Terraform cannot find the default VPC or the Task 4 subnet range is already in use, check the VPC in `me-central-1` with your instructor. Keep existing AWS resources in place.
+- If Terraform cannot find the default VPC or the Task 4 subnet range is already in use, check the VPC in `ap-southeast-1` with your instructor. Keep existing AWS resources in place.
 - The `terraform refresh` command is retained for the state exercise. HashiCorp recommends `terraform apply -refresh-only` for new workflows.
 - If `region` is unavailable in the Task 6 outputs, check that `terraform init` selected AWS provider v6 or later. A subnet's region and availability zone are different values.
 - Keep the current state file until you have finished cleanup. A backup reflects previous state and may still list deleted resources.
