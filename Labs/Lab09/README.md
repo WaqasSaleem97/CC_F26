@@ -25,7 +25,7 @@ By the end of this lab, you will be able to:
 
 - A Windows host with PowerShell, a browser, and a local clone of your GitHub repository named exactly `CC`.
 - GitHub Codespaces access for that repository and a Linux x86_64 Codespace that can use `sudo`.
-- An AWS lab account with `me-central-1` enabled, an authorized IAM lab operator, and an existing VPC with a public subnet. The operator needs permission to manage the lab EC2 and IAM resources.
+- An AWS lab account, an authorized IAM lab operator, and an existing VPC with a public subnet in `ap-southeast-1`. The operator needs permission to manage the lab EC2 and IAM resources.
 - A secure location outside Git for SSH keys and AWS credentials. Use your authorized lab operator's credentials for AWS CLI.
 
 EC2 and its storage and public IP, as well as Codespaces, can incur charges. Use the assigned lab account and complete cleanup after collecting your screenshots.
@@ -75,7 +75,7 @@ Keep the original evidence in `Labs/Lab09/screenshots/`. Save credentials, key f
 3. Terminal evidence must show the actual prompt, the requested command, and the relevant output.
 4. Show your registered GitHub username in the GitHub CLI account check. Show the actual Codespace and `ec2-user` prompts for remote terminal work. The local Ubuntu VM prompt `<github-username>@ubuntu` does not apply to these two environments.
 5. GitHub username comparison is case-insensitive, but its spelling must match your Student Marks Portal registration.
-6. AWS screenshots must show the requested account, resource, or result. Show `me-central-1` for EC2 and VPC console evidence. IAM is global.
+6. AWS screenshots must show the requested account, resource, or result. Show `ap-southeast-1` for EC2 and VPC console evidence. IAM is global.
 7. If a step groups commands into one screenshot, show the relevant commands and outputs together. For a long result, show the command and the entries requested in the step.
 8. Keep evidence readable and unedited. Tile the browser and terminal before capture when both are required.
 9. Keep passwords, private keys, full access keys, tokens, device codes, recovery codes, and payment details out of evidence and Git. Capture the verification result after entering credentials.
@@ -258,7 +258,7 @@ Goal: Configure AWS CLI on the Codespace and verify the AWS identity used for th
 
    - AWS Access Key ID
    - AWS Secret Access Key
-   - Default region name: `me-central-1`
+   - Default region name: `ap-southeast-1`
    - Default output format: `json`
 
 3. Check the two files created by AWS CLI in your own terminal.
@@ -306,7 +306,7 @@ Goal: Create a security group in your lab VPC, then allow SSH and HTTP from the 
 
 ### Steps
 
-1. In the AWS VPC console for `me-central-1`, find your lab VPC. Replace `vpc-EXAMPLE1234567890` in the command with your VPC ID.
+1. In the AWS VPC console for `ap-southeast-1`, find your lab VPC. Replace `vpc-EXAMPLE1234567890` in the command with your VPC ID.
 
    ```bash
    aws ec2 create-security-group --group-name 'MySecurityGroup' \
@@ -414,11 +414,11 @@ Goal: Create an ED25519 key pair, launch an EC2 instance, connect over SSH, then
    aws ec2 delete-key-pair --key-name MyED25519Key # Info: shows how to delete
    ```
 
-4. Launch the EC2 instance. Replace the example AMI, security group, and subnet IDs with your own values. Find the AMI in the EC2 console for your region. Use an x86_64 Amazon Linux AMI and a public subnet in the same VPC as your security group, with automatic public IPv4 assignment enabled.
+4. In the EC2 console, select **Asia Pacific (Singapore)** (`ap-southeast-1`) and find an x86_64 Amazon Linux 2023 AMI. Replace `ami-EXAMPLE1234567890` in the launch command with that AMI ID. Replace the security group and subnet IDs with your own. Use a public subnet in the same VPC as your security group, with automatic public IPv4 assignment enabled.
 
    ```bash
    aws ec2 run-instances \
-     --image-id ami-05e66df2bafcb7dea \
+     --image-id ami-EXAMPLE1234567890 \
      --count 1 \
      --instance-type t3.micro \
      --key-name MyED25519Key \
@@ -810,7 +810,7 @@ Goal: Use `--query` to choose which instance details to show in a table.
 
 ## Cleanup: Remove Lab Resources
 
-Goal: Remove the resources created for this lab after capturing the guided evidence. Keep using your lab operator credentials in `me-central-1` for EC2.
+Goal: Remove the resources created for this lab after capturing the guided evidence. Keep using your lab operator credentials in `ap-southeast-1` for EC2.
 
 ### Steps
 
@@ -913,7 +913,7 @@ Goal: Remove the resources created for this lab after capturing the guided evide
 
    - Save screenshot as: `cleanup_iam_users_deleted.png` — show the user and group deletion and the `NoSuchEntity` checks.
 
-5. Verify your final EC2 state in the AWS console. In `me-central-1`, filter the instance list by the instance ID from Task 4. A terminated instance can still appear temporarily.
+5. Verify your final EC2 state in the AWS console. In `ap-southeast-1`, filter the instance list by the instance ID from Task 4. A terminated instance can still appear temporarily.
 
    Confirm there is no running lab instance and check for any remaining lab storage. If your account has access to Billing, review resource charges there. After deleting the AWS key pair and the practice access key, remove the local `MyED25519Key.pem` file and the saved practice key values.
 
