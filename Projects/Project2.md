@@ -9,7 +9,7 @@
 
 ## 📋 Project Overview
 
-Create a self-service factory that provisions short-lived student lab environments by environment name and owner. Terraform modules and workspaces isolate infrastructure, Ansible roles select the requested software profile, and Bash wrappers create, verify and destroy each environment safely.
+Build a self-service factory that runs multiple temporary EC2 labs at the same time. Each lab has its own owner, environment, software profile, Terraform state and expiry time. Every EC2 instance serves its own lab landing page, and scheduled automation removes each lab when its own `ExpiresAt` time is reached.
 
 ### Problem to Solve
 
@@ -20,13 +20,13 @@ Creating development, testing and demonstration labs manually takes time and oft
 ### Scope
 
 - Profiles: web (Nginx), php (Nginx + PHP-FPM) and devops (Docker + Compose)
-- Environments: dev, test and demo, each isolated through a Terraform workspace or separate state
-- Mandatory Owner, ExpiresAt, Profile and Environment tags
+- Environments: `dev`, `test` and `demo`. More than one lab can be active at once, each in its own Terraform workspace or separate state directory.
+- Mandatory tags: `Owner` (responsible student/team), `Environment` (lab type), `Profile` (software to install) and `ExpiresAt` (that lab’s expiry timestamp in UTC, e.g. `2026-12-10T12:00:00Z`).
 - Maximum of three EC2 instances per environment; no ASG, ECS, EKS or Lambda
 
 ### Expected Final Result
 
-A controlled lab factory in which a user selects an owner, environment and software profile, then automation creates an isolated and correctly tagged EC2 lab. Ansible installs the selected web, PHP or DevOps profile, verification confirms that it works, and the same workflow can report and safely destroy expired environments.
+For example, `team-03-dev` can run the `web` profile while `team-03-test` runs the `php` profile. Every instance in a lab uses that lab’s profile and has a browser URL showing its owner, environment, profile and expiry. When the first lab expires, the scheduled check starts its teardown automatically while the other lab stays online. Expiry is per lab, not a deadline shared across all environments.
 
 ### Mandatory Rules
 
@@ -34,7 +34,7 @@ A controlled lab factory in which a user selects an owner, environment and softw
 - Create infrastructure through Terraform; do not substitute manual AWS Console creation for graded resources.
 - Use Ansible and/or Bash for configuration tasks as specified; repeated runs must be safe.
 - Never commit AWS credentials, private keys, passwords, Terraform state, real tfvars, or generated secret files.
-- Capture evidence before destroying resources and remove chargeable resources immediately after verification.
+- Plan expiry times so evidence can be captured before automatic teardown. Use only disposable project-owned labs, and remove any remaining chargeable resources immediately after verification.
 
 ---
 
@@ -44,7 +44,7 @@ A controlled lab factory in which a user selects an owner, environment and softw
 - Isolate environments and state safely
 - Use EC2 tags as the contract between Terraform and Ansible dynamic inventory
 - Create idempotent profile roles and lifecycle scripts
-- Prevent abandoned resources through expiry reporting and mandatory teardown
+- Schedule automatic teardown of expired labs without interrupting active ones
 
 ---
 
@@ -56,14 +56,14 @@ A controlled lab factory in which a user selects an owner, environment and softw
 
 ### Simple Project Flow
 
-1. **Request:** Choose owner, environment and software profile.
-2. **Provision:** Terraform isolates state and creates tagged EC2s.
-3. **Configure:** Ansible selects roles from EC2 tags.
-4. **Expire:** Verify the lab, then report and destroy safely.
+1. **Request:** Choose the lab owner, environment, software profile and UTC expiry time.
+2. **Provision:** Terraform creates tagged EC2 instances with separate state for this lab so other labs can run alongside it.
+3. **View:** Ansible configures the selected profile on each instance and publishes a landing page on its assigned port.
+4. **Expire:** A scheduled check removes only the lab whose own expiry time has been reached.
 
 > The picture is a conceptual guide. Your report must include your own architecture diagram using the actual resource names, network design and security rules from your implementation.
 
-Create your own architecture diagram in the report. The diagram must show network boundaries, traffic direction, security controls and the Terraform/Ansible/Bash responsibility split.
+Create your own architecture diagram in the report. Show network boundaries, traffic direction, security controls, the Terraform/Ansible/Bash responsibilities and how the scheduler selects an expired lab’s state without touching active labs.
 
 ---
 
@@ -90,6 +90,7 @@ Project2/
 ├── scripts/provision-lab.sh
 ├── scripts/verify-lab.sh
 ├── scripts/destroy-lab.sh
+├── scripts/expire-labs.sh
 ├── screenshots/
 ├── docs/
 └── report/
@@ -150,7 +151,7 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 **Tasks:**
 
 - [ ] Create VPC, subnet, routing and a security group whose allowed ports depend on the selected profile.
-- [ ] Restrict SSH to the supplied administrator CIDR.
+- [ ] Restrict SSH to the supplied administrator CIDR. Allow each profile’s landing-page port only from the approved test client network.
 - [ ] Output network identifiers for the lab-instance module.
 
 **Required evidence:**
@@ -162,9 +163,9 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 
 **Tasks:**
 
-- [ ] Create 1–3 instances with for_each or count and apply all mandatory tags.
-- [ ] Validate profile, environment and instance_count.
-- [ ] Generate useful outputs including instance IDs, public IPs and selected profile.
+- [ ] Create 1–3 instances per lab with `for_each` or `count`. Every instance in a lab must use the same selected profile and expiry time, with all mandatory tags.
+- [ ] Validate the profile, environment and instance count. Require a valid future `ExpiresAt` value in UTC before provisioning.
+- [ ] Output each instance’s ID, public IP and published landing-page URL, along with its selected profile.
 
 **Required evidence:**
 
@@ -175,9 +176,9 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 
 **Tasks:**
 
-- [ ] Create and demonstrate dev, test and demo workspaces or equivalent separate state directories.
-- [ ] Prove that resources in one environment are absent from another environment state.
-- [ ] Document safe workspace selection before apply or destroy.
+- [ ] Demonstrate `dev`, `test` and `demo` workspace/state isolation. Give each lab a unique name (for example, `team-03-dev`) with its own state and expiry so multiple labs can run at the same time.
+- [ ] Prove that no resources belonging to another lab are in a lab’s Terraform state. Keep any shared controller or infrastructure outside the disposable lab states.
+- [ ] Document how the scripts select the exact state for the requested lab, without relying on the last workspace used in a terminal.
 
 **Required evidence:**
 
@@ -192,7 +193,7 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 
 **Tasks:**
 
-- [ ] Group hosts by Profile and Environment tags with amazon.aws.aws_ec2.
+- [ ] Filter the `amazon.aws.aws_ec2` inventory to the requested lab by `Owner` and `Environment`, then group its hosts by `Profile` and `Environment`.
 - [ ] Reject an inventory run when required tags are absent.
 - [ ] Use ansible-inventory --graph as evidence.
 
@@ -206,8 +207,9 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 **Tasks:**
 
 - [ ] Create common, web, php and devops roles with handlers.
-- [ ] Install only the software required by the selected profile.
-- [ ] Deploy a landing page that displays owner, profile and environment without exposing secrets.
+- [ ] Install only the software required by the selected profile. For the `devops` profile, a Compose service can serve the landing page without installing a separate host web server.
+- [ ] Serve a landing page on **every** EC2 instance’s published port. Show `Owner`, `Environment`, `Profile`, `ExpiresAt` and a hostname or instance ID to distinguish instances. Do not expose secrets.
+- [ ] Verify each page at `http://<public-ip>:<port>/` (omit `:80` when using port 80). Instances can use the same port because they have different public IPs; no primary instance or load balancer is required.
 - [ ] Prove role idempotence with a second run.
 
 **Required evidence:**
@@ -215,13 +217,15 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 - `project2_part3_section2_code.png` — playbook, role, template or script
 - `project2_part3_section2_run.png` — successful execution and relevant result
 
-#### 3.3 Lifecycle wrappers (5 marks)
+#### 3.3 Lifecycle wrappers and automatic expiry (5 marks)
 
 **Tasks:**
 
-- [ ] provision-lab.sh must select/create the state, apply Terraform and run Ansible.
-- [ ] verify-lab.sh must check tags, services and HTTP responses.
-- [ ] destroy-lab.sh must require explicit environment confirmation before terraform destroy.
+- [ ] `provision-lab.sh` must select or create the lab’s state, apply Terraform and run Ansible. Record the lab ID, owner, environment, approved expiry and exact workspace/state for the scheduler. Setting `ExpiresAt` at provisioning authorizes scheduled teardown of that disposable lab.
+- [ ] `verify-lab.sh` must check tags, services and the HTTP landing page of every instance in the requested lab.
+- [ ] `destroy-lab.sh` must still require confirmation when run manually. The scheduled path must not prompt for manual confirmation, but it must verify the precise lab, workspace/state and expiry before teardown.
+- [ ] Run `expire-labs.sh` from cron every minute on a controller that stays running independently of the disposable labs. At the first check at or after a lab’s `ExpiresAt`, start Terraform teardown of that lab’s state only. Do not destroy active labs or resources outside that state.
+- [ ] Skip and report records with missing or invalid expiry data, inconsistent tags or ambiguous state. Prevent overlapping teardown attempts for the same lab, and log when each cleanup starts and whether it succeeds.
 
 **Required evidence:**
 
@@ -232,31 +236,31 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 
 ### Part 4: Isolation and Expiry Drill (20 marks)
 
-#### 4.1 Two-profile functional test (10 marks)
+#### 4.1 Concurrent two-profile test (10 marks)
 
 **Tasks:**
 
-- [ ] Provision two different profiles in separate environments.
-- [ ] Verify each environment receives only its selected software and correct landing page.
+- [ ] Keep two labs active at the same time, using different profiles and different expiry times.
+- [ ] Open both labs’ landing pages in separate browser tabs. Verify each instance in each lab has the right profile, page details and URL.
 - [ ] Show separate Terraform state lists and tag-filtered inventories.
 
 **Required evidence:**
 
-- `project2_part4_section1_before.png` — initial state or test setup
-- `project2_part4_section1_after.png` — verified result, remediation or recovery
+- `project2_part4_section1_before.png` — the two labs’ names, distinct states and expiry times
+- `project2_part4_section1_after.png` — both labs’ landing pages reachable at the same time
 
-#### 4.2 Expiry and safe teardown (10 marks)
+#### 4.2 Automatic expiry and safe teardown (10 marks)
 
 **Tasks:**
 
-- [ ] Produce a report of environments whose ExpiresAt value is due or past due.
-- [ ] Destroy one expired test environment with the wrapper.
-- [ ] Prove the other workspace and environment remain unchanged.
+- [ ] Show both labs active before the first expiry. Give one lab an earlier deadline and keep the other lab valid long enough to verify it after teardown.
+- [ ] Let the first lab reach its expiry and prove that cron starts teardown automatically. Do not invoke the cleanup script yourself during the drill.
+- [ ] Use the scheduler log and AWS/Terraform checks to confirm only the expired lab’s resources were removed. Verify the later-expiring lab’s landing page is still reachable and its state is unchanged.
 
 **Required evidence:**
 
-- `project2_part4_section2_before.png` — initial state or test setup
-- `project2_part4_section2_after.png` — verified result, remediation or recovery
+- `project2_part4_section2_before.png` — both active labs and their different expiry times
+- `project2_part4_section2_after.png` — automatic teardown result for the expired lab and successful verification of the still-active lab
 
 ---
 
@@ -273,7 +277,7 @@ README.md and the PDF report must include:
 5. Verification results and screenshots in task order
 6. Security decisions and known limitations
 7. Troubleshooting and rollback/recovery instructions
-8. Cost-control and cleanup instructions
+8. Scheduled expiry setup, the controller’s placement and cleanup instructions
 
 **Required evidence:**
 
@@ -286,7 +290,7 @@ README.md and the PDF report must include:
 
 - [ ] Capture all evidence before cleanup.
 - [ ] Remove application data that blocks Terraform destroy only through the documented safe method.
-- [ ] Run `terraform destroy` for every environment/workspace.
+- [ ] Confirm that each expired lab was automatically destroyed. Use the confirmed manual teardown wrapper for any remaining project labs, then remove the project’s scheduled expiry job.
 - [ ] Verify that project EC2 instances, volumes, security groups, S3 objects/buckets and other chargeable resources are removed.
 - [ ] Keep only source code, sanitized reports and screenshots in GitHub.
 
@@ -354,7 +358,8 @@ Work that cannot be reproduced, exposes credentials, uses prohibited services, o
 - **Terraform wants unexpected replacement:** inspect the plan and state before applying.
 - **Nginx reload fails:** run `nginx -t` and fix the rendered template first.
 - **AWS CLI returns no targets:** run the same command without `--query` and confirm tags/region.
-- **Destroy fails:** identify dependencies, remove only project-owned data and rerun destroy.
+- **Automatic teardown did not run:** check the controller’s cron entry, UTC expiry, lab/state mapping and scheduler log before retrying.
+- **Destroy fails:** identify dependencies, remove only project-owned data and rerun the verified lab’s teardown.
 
 ---
 
@@ -403,7 +408,7 @@ Team size and project allocation will be announced by the instructor. Discussion
 - [ ] Terraform format, validation, plan and apply succeed.
 - [ ] Required Terraform modules, variables, outputs and tags are present.
 - [ ] Ansible inventory, roles/playbooks and scripts work repeatedly.
-- [ ] Functional and failure/recovery tests are documented.
+- [ ] At least two labs ran concurrently, each instance’s landing page was verified, and automatic expiry removed only the due lab.
 - [ ] All exact screenshot filenames are present under screenshots/.
 - [ ] PDF report is complete and matches repository evidence.
 - [ ] Every project-owned AWS resource has been destroyed and verified.
