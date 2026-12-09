@@ -9,7 +9,7 @@
 
 ## 📋 Project Overview
 
-Build a tag-driven AWS inventory and compliance dashboard. Terraform provisions a small monitored fleet and a dashboard server. AWS CLI queries and Bash scripts collect resource facts, Ansible configures the fleet, and Nginx publishes a read-only HTML compliance report.
+Build a live, read-only dashboard for AWS inventory and compliance. Terraform provisions the monitored fleet and dashboard server, and Ansible configures them. A scheduled AWS CLI/Bash collector publishes fresh data once per minute, and the Nginx dashboard checks for updates every 10 seconds so changes appear in the open page without a manual reload.
 
 ### Problem to Solve
 
@@ -22,11 +22,11 @@ AWS administrators can have several EC2 instances but no single place to see wha
 - One VPC, one public subnet, one dashboard EC2 instance and two managed EC2 instances
 - Required tags: Project, Environment, Owner and ManagedBy
 - Compliance checks for missing tags, unexpected public ports, instance state and Nginx health
-- No AWS Config, CloudWatch, Lambda, Python or third-party monitoring platform
+- No AWS Config, CloudWatch, Lambda, Python or third-party monitoring platform. Use plain browser JavaScript for live dashboard updates.
 
 ### Expected Final Result
 
-A working read-only Nginx dashboard that lists the project EC2 resources and displays their IDs, IP addresses, states, required tags, security checks and health status. The reports refresh automatically, show clear PASS/FAIL results and demonstrate that a controlled violation can be detected and remediated.
+A working Nginx dashboard that updates instance IDs, private IPs, states, tags, exposed-port checks, Nginx health and PASS/FAIL results while the page stays open. It shows the last successful collection time and warns when data is stale. Demonstrate a controlled change appearing on the dashboard, then show the same page return to PASS after remediation.
 
 ### Mandatory Rules
 
@@ -44,7 +44,7 @@ A working read-only Nginx dashboard that lists the project EC2 resources and dis
 - Use AWS CLI filters and --query expressions for structured inventory reporting
 - Write Bash functions and loops that produce deterministic compliance results
 - Configure Nginx and fleet baselines through reusable Ansible roles
-- Schedule report refreshes and document remediation decisions
+- Schedule inventory checks, display changes in the browser automatically and document remediation decisions
 
 ---
 
@@ -58,8 +58,8 @@ A working read-only Nginx dashboard that lists the project EC2 resources and dis
 
 1. **Build:** Terraform creates the VPC, dashboard and managed fleet.
 2. **Configure:** Ansible installs Nginx and health pages.
-3. **Collect:** AWS CLI and Bash read tags, ports and states.
-4. **Verify:** Nginx shows PASS/FAIL and remediation evidence.
+3. **Collect:** Cron runs the AWS CLI/Bash collector every minute. It updates `status.json` with tags, port checks, instance states and service health.
+4. **Display live changes:** Nginx serves the dashboard and `status.json`. The open page reads the snapshot every 10 seconds and updates its rows and PASS/FAIL results without reloading.
 
 > The picture is a conceptual guide. Your report must include your own architecture diagram using the actual resource names, network design and security rules from your implementation.
 
@@ -203,27 +203,29 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 **Tasks:**
 
 - [ ] Use aws ec2 describe-instances and describe-security-groups with filters and --query.
-- [ ] Generate inventory.html and compliance.html without embedding credentials.
+- [ ] Generate a sanitized `status.json` snapshot with the collection timestamp in UTC and one entry per in-scope instance. Include its ID, private IP, state, required tags, exposed-port findings, health result and PASS/FAIL status. Never include credentials or raw AWS responses.
 - [ ] Flag missing required tags, instances not running, port 22 open to 0.0.0.0/0 and failed HTTP health checks.
-- [ ] Return exit code 0 when compliant and a non-zero code when violations exist.
+- [ ] Return exit code 0 when compliant and a non-zero code when violations exist. Publish completed scans even when they report FAIL; if collection itself fails, leave the last valid snapshot in place.
 
 **Required evidence:**
 
 - `project1_part3_section2_code.png` — playbook, role, template or script
 - `project1_part3_section2_run.png` — successful execution and relevant result
 
-#### 3.3 Scheduled dashboard publishing (5 marks)
+#### 3.3 Live dashboard updates (5 marks)
 
 **Tasks:**
 
-- [ ] Use Ansible to deploy scripts and the generated reports to the dashboard Nginx document root.
-- [ ] Create a cron entry that refreshes the reports at a documented interval.
-- [ ] Keep raw reports under reports/ and exclude transient/private files through .gitignore.
+- [ ] Use Ansible to deploy the collector and the read-only `inventory.html` and `compliance.html` views. Serve `status.json` through the same Nginx site as the pages.
+- [ ] Run an initial collection after deployment and use cron to collect once per minute. Replace `status.json` only after the complete new snapshot is ready so readers cannot see a partially written file.
+- [ ] Read `status.json` when the page opens and every 10 seconds after that. Disable caching for the snapshot and update the displayed rows and status in place. The browser must not call AWS directly or contain AWS credentials.
+- [ ] Display the last successful collection time. Keep the last valid view with a stale-data warning if polling fails or the snapshot is more than two minutes old.
+- [ ] Keep raw reports under `reports/` outside the Nginx document root, and exclude transient/private files through `.gitignore`.
 
 **Required evidence:**
 
-- `project1_part3_section3_code.png` — playbook, role, template or script
-- `project1_part3_section3_run.png` — successful execution and relevant result
+- `project1_part3_section3_code.png` — cron schedule and browser polling code
+- `project1_part3_section3_run.png` — live dashboard showing its last successful collection time
 
 ---
 
@@ -246,14 +248,14 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 
 **Tasks:**
 
-- [ ] Temporarily remove one non-critical tag or introduce a test-only security-group violation.
-- [ ] Run the compliance script and capture the detected failure.
-- [ ] Restore the correct Terraform configuration, apply it, rerun the checks and prove PASS status.
+- [ ] Keep the dashboard open with the managed hosts showing PASS. On one project-owned host, temporarily stop Nginx or use Terraform to remove a required tag that is not used to select the fleet.
+- [ ] Verify that the affected row changes to FAIL on its own after a scheduled collection and browser poll. Do not reload the dashboard or run the collector manually.
+- [ ] Restore the normal configuration with Ansible or Terraform, as appropriate. Keep the same dashboard tab open and show that the row returns to PASS automatically with a newer collection time.
 
 **Required evidence:**
 
-- `project1_part4_section2_before.png` — initial state or test setup
-- `project1_part4_section2_after.png` — verified result, remediation or recovery
+- `project1_part4_section2_before.png` — the automatically detected FAIL before remediation, with the collection time
+- `project1_part4_section2_after.png` — the same dashboard after it returns to PASS automatically, with the newer collection time
 
 ---
 
@@ -267,7 +269,7 @@ README.md and the PDF report must include:
 2. Prerequisites and exact deployment sequence
 3. Terraform variables, modules, outputs and state strategy
 4. Ansible inventory/roles and Bash automation
-5. Verification results and screenshots in task order
+5. Verification results and screenshots in task order, including the automatic PASS → FAIL → PASS transition
 6. Security decisions and known limitations
 7. Troubleshooting and rollback/recovery instructions
 8. Cost-control and cleanup instructions
@@ -400,7 +402,7 @@ Team size and project allocation will be announced by the instructor. Discussion
 - [ ] Terraform format, validation, plan and apply succeed.
 - [ ] Required Terraform modules, variables, outputs and tags are present.
 - [ ] Ansible inventory, roles/playbooks and scripts work repeatedly.
-- [ ] Functional and failure/recovery tests are documented.
+- [ ] Automatic dashboard updates and the PASS → FAIL → PASS drill are documented.
 - [ ] All exact screenshot filenames are present under screenshots/.
 - [ ] PDF report is complete and matches repository evidence.
 - [ ] Every project-owned AWS resource has been destroyed and verified.
