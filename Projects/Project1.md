@@ -9,7 +9,7 @@
 
 ## 📋 Project Overview
 
-Build a live, read-only dashboard for AWS inventory and compliance. Terraform provisions the monitored fleet and dashboard server, and Ansible configures them. A scheduled AWS CLI/Bash collector publishes fresh data once per minute, and the Nginx dashboard checks for updates every 10 seconds so changes appear in the open page without a manual reload.
+Build a live, read-only HTTPS dashboard for AWS inventory and compliance. Terraform provisions the monitored fleet and dashboard server, and Ansible configures them. Nginx redirects HTTP requests to HTTPS and serves the dashboard only over HTTPS. A scheduled AWS CLI/Bash collector publishes data once per minute, and the open dashboard checks for updates every 10 seconds without requiring a manual reload.
 
 ### Problem to Solve
 
@@ -22,11 +22,12 @@ AWS administrators can have several EC2 instances but no single place to see wha
 - One VPC, one public subnet, one dashboard EC2 instance and two managed EC2 instances
 - Required tags: Project, Environment, Owner and ManagedBy
 - Compliance checks for missing tags, unexpected public ports, instance state and Nginx health
+- HTTPS dashboard on port 443, with port 80 used only to redirect HTTP requests to HTTPS
 - No AWS Config, CloudWatch, Lambda, Python or third-party monitoring platform. Use plain browser JavaScript for live dashboard updates.
 
 ### Expected Final Result
 
-A working Nginx dashboard that updates instance IDs, private IPs, states, tags, exposed-port checks, Nginx health and PASS/FAIL results while the page stays open. It shows the last successful collection time and warns when data is stale. Demonstrate a controlled change appearing on the dashboard, then show the same page return to PASS after remediation.
+A working Nginx dashboard served over HTTPS that updates instance IDs, private IPs, states, tags, exposed-port checks, Nginx health and PASS/FAIL results while the page stays open. It shows the last successful collection time and warns when data is stale. Demonstrate a controlled change appearing on the dashboard, then show the same page return to PASS after remediation.
 
 ### Mandatory Rules
 
@@ -57,9 +58,9 @@ A working Nginx dashboard that updates instance IDs, private IPs, states, tags, 
 ### Simple Project Flow
 
 1. **Build:** Terraform creates the VPC, dashboard and managed fleet.
-2. **Configure:** Ansible installs Nginx and health pages.
+2. **Configure:** Ansible installs the fleet health pages and configures the dashboard’s Nginx certificate and HTTP-to-HTTPS redirect.
 3. **Collect:** Cron runs the AWS CLI/Bash collector every minute. It updates `status.json` with tags, port checks, instance states and service health.
-4. **Display live changes:** Nginx serves the dashboard and `status.json`. The open page reads the snapshot every 10 seconds and updates its rows and PASS/FAIL results without reloading.
+4. **Display live changes:** Nginx redirects HTTP requests to HTTPS, then serves the dashboard and `status.json` over HTTPS. The open page reads the snapshot every 10 seconds and updates its rows and PASS/FAIL results without reloading.
 
 > The picture is a conceptual guide. Your report must include your own architecture diagram using the actual resource names, network design and security rules from your implementation.
 
@@ -147,7 +148,7 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 **Tasks:**
 
 - [ ] Create a VPC, Internet Gateway, public subnet, route table and least-privilege security groups.
-- [ ] Allow SSH only from your current public IP and HTTP only to the dashboard server.
+- [ ] Allow SSH only from your current public IP. On the dashboard security group, allow TCP 443 for HTTPS and TCP 80 for the redirect from the same approved client sources. Allow HTTP on the managed instances only from the dashboard security group for internal health checks.
 - [ ] Expose VPC, subnet and security-group IDs as outputs.
 
 **Required evidence:**
@@ -216,7 +217,8 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 
 **Tasks:**
 
-- [ ] Use Ansible to deploy the collector and the read-only `inventory.html` and `compliance.html` views. Serve `status.json` through the same Nginx site as the pages.
+- [ ] Use Ansible to deploy the collector and the read-only `inventory.html` and `compliance.html` views. Configure Nginx to serve both views and `status.json` from the same HTTPS site on TCP 443. Use a certificate that matches the dashboard hostname or IP and that the test client trusts. A locally trusted lab certificate is acceptable; keep the private key protected and out of Git.
+- [ ] Configure the dashboard’s TCP 80 listener to return a `301` redirect to the configured HTTPS dashboard address, preserving the request path and query string. The HTTP listener must not serve dashboard pages or data.
 - [ ] Run an initial collection after deployment and use cron to collect once per minute. Replace `status.json` only after the complete new snapshot is ready so readers cannot see a partially written file.
 - [ ] Read `status.json` when the page opens and every 10 seconds after that. Disable caching for the snapshot and update the displayed rows and status in place. The browser must not call AWS directly or contain AWS credentials.
 - [ ] Display the last successful collection time. Keep the last valid view with a stale-data warning if polling fails or the snapshot is more than two minutes old.
@@ -225,7 +227,7 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 **Required evidence:**
 
 - `project1_part3_section3_code.png` — cron schedule and browser polling code
-- `project1_part3_section3_run.png` — live dashboard showing its last successful collection time
+- `project1_part3_section3_run.png` — live dashboard with the `https://` address and last successful collection time visible
 
 ---
 
@@ -236,13 +238,14 @@ Commit example files only, such as `terraform.tfvars.example`. Search staged fil
 **Tasks:**
 
 - [ ] Verify all three instances appear with correct IDs, states, private IPs and tags.
-- [ ] Open the Nginx dashboard and confirm inventory and compliance pages are readable.
+- [ ] Verify with `curl -I` that the dashboard and `/status.json` return a `301` over HTTP with the corresponding `https://` URL in the `Location` header.
+- [ ] Start at the HTTP URL in a browser, confirm it opens the HTTPS dashboard without a certificate warning, and verify both views and live data updates work there.
 - [ ] Compare one dashboard value with the corresponding AWS CLI result.
 
 **Required evidence:**
 
-- `project1_part4_section1_before.png` — initial state or test setup
-- `project1_part4_section1_after.png` — verified result, remediation or recovery
+- `project1_part4_section1_before.png` — HTTP `301` response showing the HTTPS `Location` header
+- `project1_part4_section1_after.png` — working dashboard after the redirect, with the `https://` address visible
 
 #### 4.2 Controlled violation and remediation (10 marks)
 
@@ -368,7 +371,8 @@ Work that cannot be reproduced, exposes credentials, uses prohibited services, o
 - [AWS CLI EC2 Reference](https://docs.aws.amazon.com/cli/latest/reference/ec2/)
 - [AWS IAM User Guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/)
 - [Amazon S3 User Guide](https://docs.aws.amazon.com/AmazonS3/latest/userguide/)
-- [NGINX Documentation](https://nginx.org/en/docs/)
+- [NGINX: Configuring HTTPS servers](https://nginx.org/en/docs/http/configuring_https_servers.html)
+- [NGINX: `return` directive for redirects](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#return)
 
 ---
 
@@ -402,7 +406,7 @@ Team size and project allocation will be announced by the instructor. Discussion
 - [ ] Terraform format, validation, plan and apply succeed.
 - [ ] Required Terraform modules, variables, outputs and tags are present.
 - [ ] Ansible inventory, roles/playbooks and scripts work repeatedly.
-- [ ] Automatic dashboard updates and the PASS → FAIL → PASS drill are documented.
+- [ ] The HTTP-to-HTTPS redirect, automatic dashboard updates and PASS → FAIL → PASS drill are documented.
 - [ ] All exact screenshot filenames are present under screenshots/.
 - [ ] PDF report is complete and matches repository evidence.
 - [ ] Every project-owned AWS resource has been destroyed and verified.
