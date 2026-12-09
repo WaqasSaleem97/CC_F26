@@ -25,7 +25,7 @@ By the end of this lab, you will be able to:
 - A Windows host with PowerShell, a browser, and a local checkout of your GitHub repository named exactly `CC`.
 - GitHub Codespaces access for that repository and a Linux x86_64 Codespace that can use `sudo`.
 - An authorized AWS lab operator with permission to create, tag, describe, and delete VPCs and subnets in `ap-southeast-1`.
-- A default VPC in `ap-southeast-1` for Task 4, with `172.31.48.0/24` available inside its address range.
+- A default VPC in `ap-southeast-1` for Task 4, with `172.31.48.0/20` available inside its address range.
 
 Use your assigned AWS lab account. Keep the Terraform state and AWS credentials outside Git and complete the cleanup after collecting your evidence.
 
@@ -448,7 +448,7 @@ Goal: Read the existing default VPC, create a subnet in it, and practice updatin
 
    resource "aws_subnet" "dev_subnet_1_existing" {
      vpc_id            = data.aws_vpc.existing_vpc.id
-     cidr_block        = "172.31.48.0/24"
+     cidr_block        = "172.31.48.0/20"
      availability_zone = "ap-southeast-1a"
    }
    ```
@@ -539,7 +539,7 @@ Goal: Read the existing default VPC, create a subnet in it, and practice updatin
 
    resource "aws_subnet" "dev_subnet_1_existing" {
      vpc_id            = data.aws_vpc.existing_vpc.id
-     cidr_block        = "172.31.48.0/24"
+     cidr_block        = "172.31.48.0/20"
      availability_zone = "ap-southeast-1a"
      tags = {
        Name = "subnet-1-default"
