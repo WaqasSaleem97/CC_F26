@@ -19,7 +19,7 @@ This directory contains ten project specifications based only on the concepts co
 
 ## Common Submission Rules
 
-- Complete the project assigned by the instructor. Team size and allocation will be announced separately.
+- Complete the project listed for your group in the Allocation Table below.
 - Use the exact specification, evidence filenames and repository structure in the assigned project file.
 - Use Terraform for graded infrastructure and Ansible/Bash for the required configuration and operations.
 - Do not commit credentials, private keys, Terraform state, real tfvars, passwords or generated secrets.
@@ -41,6 +41,42 @@ This directory contains ten project specifications based only on the concepts co
 
 ## Allocation Table
 
-| Student/Team | Registration Numbers | Assigned Project |
-|---|---|---:|
-| To be announced | To be announced | To be announced |
+**29 groups and 77 students:** 1 solo student, 8 pairs, and 20 groups of three. Nine projects have three groups each; Project 9 has two.
+
+Groups are matched by the relative workload of the projects:
+
+- **Lower workload — Projects 3, 6, and 7:** Pairs are assigned to the more contained projects. The solo student is assigned Project 6, which uses one EC2 instance to serve three static sites.
+- **Moderate workload — Projects 1 and 10:** Groups of three handle the multi-host dashboard or evidence-collection workflow.
+- **Higher workload — Projects 2, 4, 5, 8, and 9:** Groups of three handle lifecycle automation, canary release testing, HTTPS gateway setup, or disaster recovery.
+
+| Group | Students | Group size | Assigned project |
+|---:|---|---:|---|
+| 01 | Tayyaba Ziafat, Saleha Taj, Ayesha Maqsood Awan | 3 | [Project 1](Project1.md) |
+| 02 | Tuba Zainab, Fatima Jaleel, Maryum Nasim | 3 | [Project 2](Project2.md) |
+| 03 | Malaika Irfan, Zahra Akram, Muskan Zeeshan | 3 | [Project 4](Project4.md) |
+| 04 | Taanis Zahra, Fiza Jabbar, Mahnoor Pervaiz | 3 | [Project 5](Project5.md) |
+| 05 | Areeba Mahnoor Fatima, Samavia Zahid, Naila Abdullah | 3 | [Project 8](Project8.md) |
+| 06 | Maryum Amin, Maira Rizwan, Hafsa Tariq | 3 | [Project 9](Project9.md) |
+| 07 | Seerat Fatima, Laiba Malik | 2 | [Project 6](Project6.md) |
+| 08 | Laiba Saleem, Laiba Tariq | 2 | [Project 3](Project3.md) |
+| 09 | Ayesha Asif, Faiqa Shazahad | 2 | [Project 7](Project7.md) |
+| 10 | Hifza Shakeel, Munazza Ishfaq Allies Shaista | 2 | [Project 6](Project6.md) |
+| 11 | Dua Malik, Alizeh Anwar | 2 | [Project 3](Project3.md) |
+| 12 | Inshara Batool, Tehreem Mubashar, Sana Noor Bhatti | 3 | [Project 10](Project10.md) |
+| 13 | Umme Ammara, Sara Ajmal, Tayyaba Noor | 3 | [Project 1](Project1.md) |
+| 14 | Minahil Ayub, Hajra Zafar, Pakeeza Tehseen | 3 | [Project 2](Project2.md) |
+| 15 | Muneeza Amber Ejaz | 1 | [Project 6](Project6.md) |
+| 16 | Ayesha Abbas, Momina Asim, Hira Faisal Khan | 3 | [Project 4](Project4.md) |
+| 17 | Laiba Amjad, Maleeha Nadeem, Umaiza Waseem | 3 | [Project 5](Project5.md) |
+| 18 | Mahnoor Khan, Wajiha Majid, Zainab | 3 | [Project 8](Project8.md) |
+| 19 | Kashaf Noor, Mantasha Shahzadi, Insa Ilyas | 3 | [Project 9](Project9.md) |
+| 20 | Ayesha Afifa, Areeba Habib, Ayesha Maqsood | 3 | [Project 10](Project10.md) |
+| 21 | Laibah Bakhtawar, Hadia Eman Malik | 2 | [Project 7](Project7.md) |
+| 22 | Fatima Ashraf, Isma Sajid, Nida Wajid | 3 | [Project 1](Project1.md) |
+| 23 | Afifa Arooj, Wania Zainab, Niba Sadiq | 3 | [Project 2](Project2.md) |
+| 24 | Amna Sarwar, Shanza Anum, Eman Hussain | 3 | [Project 4](Project4.md) |
+| 25 | Anoosha Irfan, Eman Tanveer, Areesha Tasawar | 3 | [Project 5](Project5.md) |
+| 26 | Sidra Iftikhar, Iraj Taimur Malik, Sehrish Fatima | 3 | [Project 8](Project8.md) |
+| 27 | Samreen Zia, Ayesha Kanwal | 2 | [Project 3](Project3.md) |
+| 28 | Noor ul Ain, Tanees Zahra | 2 | [Project 7](Project7.md) |
+| 29 | Sidra Faisal, Maria Khan, Eman Kashif | 3 | [Project 10](Project10.md) |
