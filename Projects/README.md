@@ -49,34 +49,34 @@ Groups are matched by the relative workload of the projects:
 - **Moderate workload — Projects 1 and 10:** Groups of three handle the multi-host dashboard or evidence-collection workflow.
 - **Higher workload — Projects 2, 4, 5, 8, and 9:** Groups of three handle lifecycle automation, canary release testing, HTTPS gateway setup, or disaster recovery.
 
-| Assigned project | Group | Students | Group size |
-|---|---:|---|---:|
-| [Project 1](Project1.md) | 01 | Tayyaba Ziafat, Saleha Taj, Ayesha Maqsood Awan | 3 |
-| [Project 1](Project1.md) | 13 | Umme Ammara, Sara Ajmal, Tayyaba Noor | 3 |
-| [Project 1](Project1.md) | 22 | Fatima Ashraf, Isma Sajid, Nida Wajid | 3 |
-| [Project 2](Project2.md) | 02 | Tuba Zainab, Fatima Jaleel, Maryum Nasim | 3 |
-| [Project 2](Project2.md) | 14 | Minahil Ayub, Hajra Zafar, Pakeeza Tehseen | 3 |
-| [Project 2](Project2.md) | 23 | Afifa Arooj, Wania Zainab, Niba Sadiq | 3 |
-| [Project 3](Project3.md) | 08 | Laiba Saleem, Laiba Tariq | 2 |
-| [Project 3](Project3.md) | 11 | Dua Malik, Alizeh Anwar | 2 |
-| [Project 3](Project3.md) | 27 | Samreen Zia, Ayesha Kanwal | 2 |
-| [Project 4](Project4.md) | 03 | Malaika Irfan, Zahra Akram, Muskan Zeeshan | 3 |
-| [Project 4](Project4.md) | 16 | Ayesha Abbas, Momina Asim, Hira Faisal Khan | 3 |
-| [Project 4](Project4.md) | 24 | Amna Sarwar, Shanza Anum, Eman Hussain | 3 |
-| [Project 5](Project5.md) | 04 | Taanis Zahra, Fiza Jabbar, Mahnoor Pervaiz | 3 |
-| [Project 5](Project5.md) | 17 | Laiba Amjad, Maleeha Nadeem, Umaiza Waseem | 3 |
-| [Project 5](Project5.md) | 25 | Anoosha Irfan, Eman Tanveer, Areesha Tasawar | 3 |
-| [Project 6](Project6.md) | 07 | Seerat Fatima, Laiba Malik | 2 |
-| [Project 6](Project6.md) | 10 | Hifza Shakeel, Munazza Ishfaq Allies Shaista | 2 |
-| [Project 6](Project6.md) | 15 | Muneeza Amber Ejaz | 1 |
-| [Project 7](Project7.md) | 09 | Ayesha Asif, Faiqa Shazahad | 2 |
-| [Project 7](Project7.md) | 21 | Laibah Bakhtawar, Hadia Eman Malik | 2 |
-| [Project 7](Project7.md) | 28 | Noor ul Ain, Tanees Zahra | 2 |
-| [Project 8](Project8.md) | 05 | Areeba Mahnoor Fatima, Samavia Zahid, Naila Abdullah | 3 |
-| [Project 8](Project8.md) | 18 | Mahnoor Khan, Wajiha Majid, Zainab | 3 |
-| [Project 8](Project8.md) | 26 | Sidra Iftikhar, Iraj Taimur Malik, Sehrish Fatima | 3 |
-| [Project 9](Project9.md) | 06 | Maryum Amin, Maira Rizwan, Hafsa Tariq | 3 |
-| [Project 9](Project9.md) | 19 | Kashaf Noor, Mantasha Shahzadi, Insa Ilyas | 3 |
-| [Project 10](Project10.md) | 12 | Inshara Batool, Tehreem Mubashar, Sana Noor Bhatti | 3 |
-| [Project 10](Project10.md) | 20 | Ayesha Afifa, Areeba Habib, Ayesha Maqsood | 3 |
-| [Project 10](Project10.md) | 29 | Sidra Faisal, Maria Khan, Eman Kashif | 3 |
+| Assigned project | Students | Group size |
+|---|---|---:|
+| [Project 1](Project1.md) | Tayyaba Ziafat, Saleha Taj, Ayesha Maqsood Awan | 3 |
+| [Project 1](Project1.md) | Umme Ammara, Sara Ajmal, Tayyaba Noor | 3 |
+| [Project 1](Project1.md) | Fatima Ashraf, Isma Sajid, Nida Wajid | 3 |
+| [Project 2](Project2.md) | Tuba Zainab, Fatima Jaleel, Maryum Nasim | 3 |
+| [Project 2](Project2.md) | Minahil Ayub, Hajra Zafar, Pakeeza Tehseen | 3 |
+| [Project 2](Project2.md) | Afifa Arooj, Wania Zainab, Niba Sadiq | 3 |
+| [Project 3](Project3.md) | Laiba Saleem, Laiba Tariq | 2 |
+| [Project 3](Project3.md) | Dua Malik, Alizeh Anwar | 2 |
+| [Project 3](Project3.md) | Samreen Zia, Ayesha Kanwal | 2 |
+| [Project 4](Project4.md) | Malaika Irfan, Zahra Akram, Muskan Zeeshan | 3 |
+| [Project 4](Project4.md) | Ayesha Abbas, Momina Asim, Hira Faisal Khan | 3 |
+| [Project 4](Project4.md) | Amna Sarwar, Shanza Anum, Eman Hussain | 3 |
+| [Project 5](Project5.md) | Taanis Zahra, Fiza Jabbar, Mahnoor Pervaiz | 3 |
+| [Project 5](Project5.md) | Laiba Amjad, Maleeha Nadeem, Umaiza Waseem | 3 |
+| [Project 5](Project5.md) | Anoosha Irfan, Eman Tanveer, Areesha Tasawar | 3 |
+| [Project 6](Project6.md) | Seerat Fatima, Laiba Malik | 2 |
+| [Project 6](Project6.md) | Hifza Shakeel, Munazza Ishfaq Allies Shaista | 2 |
+| [Project 6](Project6.md) | Muneeza Amber Ejaz | 1 |
+| [Project 7](Project7.md) | Ayesha Asif, Faiqa Shazahad | 2 |
+| [Project 7](Project7.md) | Laibah Bakhtawar, Hadia Eman Malik | 2 |
+| [Project 7](Project7.md) | Noor ul Ain, Tanees Zahra | 2 |
+| [Project 8](Project8.md) | Areeba Mahnoor Fatima, Samavia Zahid, Naila Abdullah | 3 |
+| [Project 8](Project8.md) | Mahnoor Khan, Wajiha Majid, Zainab | 3 |
+| [Project 8](Project8.md) | Sidra Iftikhar, Iraj Taimur Malik, Sehrish Fatima | 3 |
+| [Project 9](Project9.md) | Maryum Amin, Maira Rizwan, Hafsa Tariq | 3 |
+| [Project 9](Project9.md) | Kashaf Noor, Mantasha Shahzadi, Insa Ilyas | 3 |
+| [Project 10](Project10.md) | Inshara Batool, Tehreem Mubashar, Sana Noor Bhatti | 3 |
+| [Project 10](Project10.md) | Ayesha Afifa, Areeba Habib, Ayesha Maqsood | 3 |
+| [Project 10](Project10.md) | Sidra Faisal, Maria Khan, Eman Kashif | 3 |
