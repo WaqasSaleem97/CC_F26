@@ -56,7 +56,7 @@ Use these names for local testing. If you already control a domain, you may subs
 
 ## 🧱 Architecture Overview
 
-![Architecture: the testing computer sends three hostnames to one Nginx server on one Ubuntu EC2. Each hostname selects a different local document root.](images/project6-architecture.png)
+![Project 6 architecture: Ansible manages /etc/hosts on the Controller PC, and one Nginx server on EC2 serves the three sites.](images/project6-controller-pc-architecture.png)
 
 ### Simple Project Flow
 
