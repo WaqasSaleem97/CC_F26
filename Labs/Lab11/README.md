@@ -653,12 +653,14 @@ Goal: Compare a map of string values with an object that has named attributes an
 
 Goal: Observe the ordering, element types, and duplicates in Terraform collections, then derive new collection values with locals.
 
-| Property | List | Tuple | Set |
-| --- | --- | --- | --- |
-| Order | Preserved | Preserved | No guaranteed order |
-| Duplicates | Allowed | Allowed | Removed |
-| Element types | One type for all elements | A type for each position | One type for all elements |
-| Length | Can vary | Fixed by the tuple type | Can vary |
+| Feature         | List | Tuple | Set |
+|-----------------|:----:|:-----:|:---:|
+| Order preserved | ✅   | ✅    | ❌  |
+| Allows duplicates | ✅ | ✅    | ❌  |
+| Mixed types     | ❌   | ✅    | ❌  |
+| Fixed size      | ❌   | ✅    | ❌  |
+| Mutable         | ✅   | ❌    | ✅  |
+| Best for        | **Flexible sequences** | **Structured records** | **Unique collections** |
 
 ### Steps
 
