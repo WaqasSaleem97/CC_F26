@@ -11,7 +11,7 @@ This directory contains ten project specifications based only on the concepts co
 | 3 | [Secure Gitea Collaboration Platform with Backup and Restore](Project3.md) | Labs 07–08 and 11–14 |
 | 4 | [Scheduled EC2 Cost-Control and Resource Lifecycle Manager](Project4.md) | Labs 06–07 and 09–13 |
 | 5 | [Canary Release Platform with Nginx Weighted Routing](Project5.md) | Labs 03 and 10–15 |
-| 6 | [Linux Fleet Patch and Configuration Compliance System](Project6.md) | Labs 04–07 and 11–15 |
+| 6 | [Three Websites on One EC2 with Nginx Subdomains](Project6.md) | Labs 06–07 and 09–15 |
 | 7 | [Terraform IAM Joiner-Mover-Leaver Automation](Project7.md) | Labs 02–03, 09 and 13–14 |
 | 8 | [Multi-Application HTTPS Gateway with Certificate Rotation](Project8.md) | Labs 07 and 11–15 |
 | 9 | [Web Infrastructure Disaster Recovery and Restore Validation](Project9.md) | Labs 09–15 |
