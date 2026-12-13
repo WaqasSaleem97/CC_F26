@@ -911,7 +911,6 @@ Goal: Exclude generated and private files from the Terraform workspace in Git.
    *.tfstate.*
    *.tfvars
    *.pem
-   /lab11-ed25519
    ```
 
    - Save screenshot as: `task7_gitignore_created.png` — show the saved rules in the workspace `.gitignore`.
@@ -1118,14 +1117,16 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 2. Get the Codespace's public IPv4 address:
 
    ```bash
-   curl -4 https://icanhazip.com
+   curl icanhazip.com
    ```
 
-   Add these two assignments to `terraform.tfvars`. Replace `CODESPACE_PUBLIC_IPV4` with the address you just obtained. Keep the VPC, subnet, Availability Zone, and prefix from Task 8.
+   Set these values in `terraform.tfvars`. Replace `<your_ip>` with the public IPv4 address. If the lookup returns an IPv6 address, rerun it with `curl -4 icanhazip.com`. Update the existing `availability_zone` and `env_prefix` assignments in place and keep the VPC and subnet CIDRs from Task 8.
 
    ```hcl
-   my_ip         = "CODESPACE_PUBLIC_IPV4/32"
+   my_ip         = "<your_ip>/32"
    instance_type = "t3.micro"
+   availability_zone = "ap-southeast-1a"
+   env_prefix = "dev"
    ```
 
    - Save screenshot as: `task9_public_ip_curl.png` — show the public IPv4 lookup and its matching `my_ip` assignment.
@@ -1170,19 +1171,19 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 
    - Save screenshot as: `task9_security_group_apply.png` — show the successful apply and the SSH and HTTP rules for the lab VPC.
 
-4. In the Lab 11 workspace, create a key pair using AWS CLI and save the private key to a file. Use a fresh name if `Lab11ED25519Key` is already in use, and use that name consistently in the instance and cleanup commands.
+4. In the Lab 11 workspace, create a key pair using AWS CLI and save the private key to a file. Use a fresh name if `MyED25519Key` is already in use, and use that name consistently in the instance and cleanup commands.
 
    ```bash
    aws ec2 create-key-pair \
-     --key-name Lab11ED25519Key \
+     --key-name MyED25519Key \
      --key-type ed25519 \
      --key-format pem \
      --query 'KeyMaterial' \
-     --output text > Lab11ED25519Key.pem
+     --output text > MyED25519Key.pem
    ```
 
    ```bash
-   chmod 600 Lab11ED25519Key.pem
+   chmod 600 MyED25519Key.pem
    ```
 
    The workspace's `*.pem` rule keeps this file out of Git. Keep the private key contents out of screenshots.
@@ -1199,7 +1200,7 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
      vpc_security_group_ids      = [aws_default_security_group.myapp_sg.id]
      availability_zone           = var.availability_zone
      associate_public_ip_address = true
-     key_name                    = "Lab11ED25519Key"
+     key_name                    = "MyED25519Key"
 
      tags = {
        Name = "${var.env_prefix}-ec2-instance"
@@ -1222,7 +1223,7 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 6. Connect from the Codespace. Replace `INSTANCE_PUBLIC_IPV4` with the current output.
 
    ```bash
-   ssh -i Lab11ED25519Key.pem ec2-user@INSTANCE_PUBLIC_IPV4
+   ssh -i MyED25519Key.pem ec2-user@INSTANCE_PUBLIC_IPV4
    ```
 
    - Save screenshot as: `task9_ssh_into_ec2.png` — show the command and the connected `ec2-user` prompt.
@@ -1233,18 +1234,18 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
    exit
    ```
 
-7. In the Lab 11 workspace, generate a second key pair dedicated to this lab:
+7. In the Codespace, generate the second SSH key pair. If `~/.ssh/id_ed25519` already exists, use a different filename and use its matching public key below.
 
    ```bash
-   ssh-keygen -t ed25519 -f ./lab11-ed25519 -N ""
+   ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
    ```
 
-   Register its public key with Terraform by adding the following resource to `main.tf`. The workspace ignores the private key.
+   Add the following resource to `main.tf` to register the public key:
 
    ```hcl
    resource "aws_key_pair" "ssh_key" {
-     key_name   = "lab11-serverkey"
-     public_key = file("${path.module}/lab11-ed25519.pub")
+     key_name   = "serverkey"
+     public_key = file("~/.ssh/id_ed25519.pub")
    }
    ```
 
@@ -1260,13 +1261,13 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 
    Use the latest IP from the apply output for the next connection.
 
-8. Connect using the new key:
+8. Connect using the newly registered key. SSH looks for `~/.ssh/id_ed25519` by default. If you used a different path in Step 7, pass it with `-i`.
 
    ```bash
-   ssh -i ./lab11-ed25519 ec2-user@INSTANCE_PUBLIC_IPV4
+   ssh ec2-user@INSTANCE_PUBLIC_IPV4
    ```
 
-   - Save screenshot as: `task9_ssh_keypair_and_ssh.png` — show the connection using `lab11-ed25519` and the resulting EC2 prompt.
+   - Save screenshot as: `task9_ssh_keypair_and_ssh.png` — show the successful SSH session using the generated key.
 
    Exit to the Codespace before editing Terraform again.
 
@@ -1278,13 +1279,13 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 
    ```hcl
    user_data_replace_on_change = true
-   user_data = <<-USER_DATA
+   user_data = <<-EOF
      #!/bin/bash
      yum update -y
      yum install -y nginx
      systemctl start nginx
      systemctl enable nginx
-   USER_DATA
+   EOF
    ```
 
    ```bash
@@ -1301,14 +1302,13 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 
    In your browser, open `http://INSTANCE_PUBLIC_IPV4` with the current IP and check that the nginx page loads. Return to the Codespace before the next step.
 
-10. Create `entry-script.sh` in the Lab 11 workspace. Its page text identifies the version installed by the file.
+10. Create `entry-script.sh` in the Lab 11 workspace:
 
     ```bash
     cat > entry-script.sh <<'EOF'
     #!/bin/bash
     yum update -y
     yum install -y nginx
-    printf '%s\n' 'Lab 11: nginx from entry-script.sh' > /usr/share/nginx/html/index.html
     systemctl start nginx
     systemctl enable nginx
     EOF
@@ -1317,16 +1317,16 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
     In `main.tf`, replace the inline `user_data` assignment with the reference below. Keep `user_data_replace_on_change = true`.
 
     ```hcl
-    user_data = file("${path.module}/entry-script.sh")
+    user_data = file("entry-script.sh")
     ```
 
     ```bash
     terraform apply -auto-approve
     ```
 
-    After nginx starts on the replacement instance, open its current public IP over HTTP in your browser.
+    Open the current public IP over HTTP in your browser to confirm nginx is still served. Terraform may report no changes when the file supplies the same script as the inline version.
 
-    - Save screenshot as: `task9_nginx_browser_page.png` — show the address bar and the page text `Lab 11: nginx from entry-script.sh`.
+    - Save screenshot as: `task9_nginx_browser_page.png` — show the address bar and the nginx default page after applying the file based configuration.
 
 **Screenshots Required:**
 
@@ -1354,7 +1354,7 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
    ```
 
    ```bash
-   aws ec2 delete-key-pair --key-name Lab11ED25519Key
+   aws ec2 delete-key-pair --key-name MyED25519Key
    ```
 
    - Save screenshot as: `cleanup_destroy.png` — show the successful Terraform destroy result and the command that removes the AWS CLI key pair.
