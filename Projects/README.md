@@ -41,14 +41,6 @@ This directory contains ten project specifications based only on the concepts co
 
 ## Allocation Table
 
-**29 groups and 77 students:** 1 solo student, 8 pairs, and 20 groups of three. Nine projects have three groups each; Project 9 has two.
-
-Groups are matched by the relative workload of the projects:
-
-- **Lower workload — Projects 3, 6, and 7:** Pairs are assigned to the more contained projects. The solo student is assigned Project 6, which uses one EC2 instance to serve three static sites.
-- **Moderate workload — Projects 1 and 10:** Groups of three handle the multi-host dashboard or evidence-collection workflow.
-- **Higher workload — Projects 2, 4, 5, 8, and 9:** Groups of three handle lifecycle automation, canary release testing, HTTPS gateway setup, or disaster recovery.
-
 | Assigned project | Students | Group size |
 |---|---|---:|
 | [Project 1](Project1.md) | Tayyaba Ziafat, Saleha Taj, Ayesha Maqsood Awan | 3 |
