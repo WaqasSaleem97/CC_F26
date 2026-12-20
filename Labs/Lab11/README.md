@@ -1190,11 +1190,11 @@ Goal: Configure SSH access to a lab EC2 instance, compare two key pair workflows
 
    - Save screenshot as: `task9_keypair_created_and_saved.png` — show the key creation and permissions commands, with the private key contents out of view.
 
-5. In the EC2 console for `ap-southeast-1`, find an x86_64 Amazon Linux 2023 AMI. Replace the example AMI ID with the ID from that region. Add the instance and its output to `main.tf`:
+5. Use AMI `ami-05266976ec8b353b8` in `ap-southeast-1`. Add the instance and its output to `main.tf`:
 
    ```hcl
    resource "aws_instance" "myapp-server" {
-     ami                         = "ami-EXAMPLE1234567890"
+     ami                         = "ami-05266976ec8b353b8"
      instance_type               = var.instance_type
      subnet_id                   = aws_subnet.myapp_subnet_1.id
      vpc_security_group_ids      = [aws_default_security_group.myapp_sg.id]

@@ -30,7 +30,7 @@ In this lab you will:
 - An assigned AWS lab account with permissions for the VPC, networking, EC2 instances, and SSH keys used in this lab.
 - A Linux SSH key pair that the Codespace can access. Use the paths and placeholders called out in the lab.
 - Use `ap-southeast-1` and availability zone `ap-southeast-1a` for this lab.
-- In the EC2 console for `ap-southeast-1`, find an x86_64 Amazon Linux 2023 AMI. Replace `ami-EXAMPLE1234567890` with that AMI ID in each EC2 example.
+- Use AMI `ami-05266976ec8b353b8` in the EC2 examples in `ap-southeast-1`.
 
 ## Required Folder Structure
 
@@ -368,7 +368,7 @@ resource "aws_key_pair" "ssh-key" {
 }
 
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-EXAMPLE1234567890" # Amazon Linux 2023 Kernel 6.1 AMI
+  ami           = "ami-05266976ec8b353b8" # Amazon Linux 2023 Kernel 6.1 AMI
   instance_type = var.instance_type
   subnet_id     = aws_subnet.myapp_subnet_1.id
   security_groups = [aws_default_security_group.default_sg. id]
@@ -463,7 +463,7 @@ Replace the `user_data` line with the following provisioner block:
 
 ```hcl
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-EXAMPLE1234567890"
+  ami           = "ami-05266976ec8b353b8"
   instance_type = var.instance_type
   subnet_id     = aws_subnet.myapp_subnet_1.id
   security_groups = [aws_default_security_group.default_sg.id]
@@ -529,7 +529,7 @@ In this task, you will add the `file` provisioner to upload the script and the `
 
 ```hcl
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-EXAMPLE1234567890"
+  ami           = "ami-05266976ec8b353b8"
   instance_type = var.instance_type
   subnet_id     = aws_subnet.myapp_subnet_1.id
   security_groups = [aws_default_security_group.default_sg.id]
@@ -815,7 +815,7 @@ resource "aws_key_pair" "ssh-key" {
 }
 
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-EXAMPLE1234567890" # Amazon Linux 2023 Kernel 6.1 AMI
+  ami           = "ami-05266976ec8b353b8" # Amazon Linux 2023 Kernel 6.1 AMI
   instance_type = var. instance_type
   subnet_id     = var.subnet_id
   vpc_security_group_ids = [aws_security_group.web_sg.id]
