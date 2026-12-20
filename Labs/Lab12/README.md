@@ -29,7 +29,8 @@ In this lab you will:
 - AWS CLI and Terraform installed in the Codespace, following [Lab 10, Task 2](../Lab10/README.md#task-2-install-aws-cli-and-terraform-and-configure-the-aws-provider).
 - An assigned AWS lab account with permissions for the VPC, networking, EC2 instances, and SSH keys used in this lab.
 - A Linux SSH key pair that the Codespace can access. Use the paths and placeholders called out in the lab.
-- Use the region for the example configuration. The original Lab 12 example specifies availability zone `me-central-1a`.
+- Use `ap-southeast-1` and availability zone `ap-southeast-1a` for this lab.
+- In the EC2 console for `ap-southeast-1`, find an x86_64 Amazon Linux 2023 AMI. Replace `ami-EXAMPLE1234567890` with that AMI ID in each EC2 example.
 
 ## Required Folder Structure
 
@@ -79,7 +80,7 @@ Keep your screenshots in `Labs/Lab12/screenshots/`. Use the commands in Task 1 t
 3. For terminal evidence, show your actual prompt, the requested command, and its relevant output. When a step handles credentials, capture only the part requested in that step.
 4. Show your registered GitHub username in the Codespace listing. Show the actual Codespace prompt or remote host prompt as requested for remote work.
 5. GitHub username comparison is case-insensitive, but its spelling must match your Student Marks Portal registration.
-6. Use the AWS region for the configuration in this lab. Include the browser address bar for browser checks.
+6. Use `ap-southeast-1` for regional AWS console checks. Include the browser address bar for browser checks.
 7. When commands are grouped in one screenshot, include the requested evidence together. For long output, show the relevant entries.
 8. Keep evidence readable and unedited. Place the browser and terminal side by side when both are required.
 9. Keep passwords, access keys, tokens, device codes, private keys, and credential files out of your screenshots, PDF, and Git repository.
@@ -283,7 +284,7 @@ data "http" "my_ip" {
 ```hcl name=terraform.tfvars
 vpc_cidr_block = "10.0.0.0/16"
 subnet_cidr_block = "10.0.10.0/24"
-availability_zone = "me-central-1a"
+availability_zone = "ap-southeast-1a"
 env_prefix = "dev"
 instance_type = "t3.micro"
 public_key = "~/.ssh/id_ed25519.pub"
@@ -367,7 +368,7 @@ resource "aws_key_pair" "ssh-key" {
 }
 
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-05524d6658fcf35b6" # Amazon Linux 2023 Kernel 6.1 AMI
+  ami           = "ami-EXAMPLE1234567890" # Amazon Linux 2023 Kernel 6.1 AMI
   instance_type = var.instance_type
   subnet_id     = aws_subnet.myapp_subnet_1.id
   security_groups = [aws_default_security_group.default_sg. id]
@@ -462,7 +463,7 @@ Replace the `user_data` line with the following provisioner block:
 
 ```hcl
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-05524d6658fcf35b6"
+  ami           = "ami-EXAMPLE1234567890"
   instance_type = var.instance_type
   subnet_id     = aws_subnet.myapp_subnet_1.id
   security_groups = [aws_default_security_group.default_sg.id]
@@ -528,7 +529,7 @@ In this task, you will add the `file` provisioner to upload the script and the `
 
 ```hcl
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-05524d6658fcf35b6"
+  ami           = "ami-EXAMPLE1234567890"
   instance_type = var.instance_type
   subnet_id     = aws_subnet.myapp_subnet_1.id
   security_groups = [aws_default_security_group.default_sg.id]
@@ -814,7 +815,7 @@ resource "aws_key_pair" "ssh-key" {
 }
 
 resource "aws_instance" "myapp-server" {
-  ami           = "ami-05524d6658fcf35b6" # Amazon Linux 2023 Kernel 6.1 AMI
+  ami           = "ami-EXAMPLE1234567890" # Amazon Linux 2023 Kernel 6.1 AMI
   instance_type = var. instance_type
   subnet_id     = var.subnet_id
   vpc_security_group_ids = [aws_security_group.web_sg.id]

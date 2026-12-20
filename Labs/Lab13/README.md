@@ -28,7 +28,7 @@ In this lab you will:
 - GitHub CLI and Codespaces access for your `CC` repository, following [Lab 10, Task 1](../Lab10/README.md#task-1-set-up-github-cli-and-connect-to-a-codespace).
 - AWS CLI and Terraform installed in the Codespace, following [Lab 10, Task 2](../Lab10/README.md#task-2-install-aws-cli-and-terraform-and-configure-the-aws-provider).
 - An assigned AWS lab account with permission to manage the lab IAM users, groups, policy attachments, login profiles, access keys, and the S3 state bucket.
-- Use the region specified in the configuration when creating the state bucket. The original S3 backend example uses `me-central-1`.
+- Use `ap-southeast-1` for the S3 state bucket and its Terraform backend.
 
 ## Required Folder Structure
 
@@ -77,7 +77,7 @@ Keep your screenshots in `Labs/Lab13/screenshots/`. Use the commands in Task 1 t
 3. For terminal evidence, show your actual prompt, the requested command, and its relevant output. When a step handles credentials, capture only the part requested in that step.
 4. Show your registered GitHub username in the Codespace listing. Show the actual Codespace prompt or remote host prompt as requested for remote work.
 5. GitHub username comparison is case-insensitive, but its spelling must match your Student Marks Portal registration.
-6. Use the AWS region for the configuration in this lab. Include the browser address bar for browser checks.
+6. Use `ap-southeast-1` for regional AWS console checks. Include the browser address bar for browser checks.
 7. When commands are grouped in one screenshot, include the requested evidence together. For long output, show the relevant entries.
 8. Keep evidence readable and unedited. Place the browser and terminal side by side when both are required.
 9. Keep passwords, access keys, tokens, device codes, private keys, and credential files out of your screenshots, PDF, and Git repository.
@@ -598,6 +598,7 @@ In this task, you will configure Terraform to use S3 backend for remote state st
 - Navigate to S3 in AWS Console
 - Click "Create bucket"
 - Bucket name: `myapp-s3-bucket-demo` (use a unique name if this is taken)
+- AWS Region: `ap-southeast-1`
 - Enable versioning
 - Keep other settings as default
 - Click "Create bucket"
@@ -613,7 +614,7 @@ terraform {
   backend "s3" {
     bucket = "myapp-s3-bucket-demo"
     key    = "myapp/terraform.tfstate"
-    region = "me-central-1"
+    region = "ap-southeast-1"
     encrypt = true
     use_lockfile = true
   }
