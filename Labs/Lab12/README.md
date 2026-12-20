@@ -965,7 +965,7 @@ cat <<EOF > /etc/nginx/nginx.conf
 user nginx;
 worker_processes auto;
 error_log /var/log/nginx/error.log notice;
-pid /run/nginx. pid;
+pid /run/nginx.pid;
 
 events {
     worker_connections 1024;
