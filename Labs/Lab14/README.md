@@ -393,7 +393,7 @@ Compare the SSH prompt's fingerprint with the EC2 system log before accepting th
 Add the following SSH setting to each line in `hosts`:
 
 ```ini
-ansible_ssh_common_args='-o StrictHostKeyChecking=yes'
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
 ```
 
 - **Save screenshot as:** `task2_hosts_with_common_args.png` — `hosts` content with `ansible_ssh_common_args` added.
@@ -470,7 +470,7 @@ terraform output
 [ec2:vars]
 ansible_user=ec2-user
 ansible_ssh_private_key_file=~/.ssh/id_ed25519
-ansible_ssh_common_args='-o StrictHostKeyChecking=yes'
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
 
 [droplet]
 <public-ip-third-ec2>
@@ -478,7 +478,7 @@ ansible_ssh_common_args='-o StrictHostKeyChecking=yes'
 [droplet:vars]
 ansible_user=ec2-user
 ansible_ssh_private_key_file=~/.ssh/id_ed25519
-ansible_ssh_common_args='-o StrictHostKeyChecking=yes'
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
 ```
 
 - **Save screenshot as:** `task3_hosts_grouped.png` — `hosts` showing `[ec2]` and `[droplet]` with three IPs.
@@ -542,7 +542,7 @@ Add:
 
 ```ini
 [defaults]
-host_key_checking = True
+host_key_checking = False
 interpreter_python = /usr/bin/python3
 ```
 
@@ -654,7 +654,7 @@ Add:
 
 ```ini
 [defaults]
-host_key_checking = True
+host_key_checking = False
 interpreter_python = /usr/bin/python3
 ```
 
@@ -1508,7 +1508,7 @@ Let Ansible discover EC2 instances dynamically via the `aws_ec2` inventory plugi
 
 ```ini
 [defaults]
-host_key_checking = True
+host_key_checking = False
 interpreter_python = /usr/bin/python3
 deprecation_warnings = False
 
@@ -1975,7 +1975,7 @@ ls -R
 
 ```ini
 [defaults]
-host_key_checking = True
+host_key_checking = False
 interpreter_python = /usr/bin/python3
 ```
 
