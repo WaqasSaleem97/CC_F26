@@ -235,7 +235,7 @@ The example uses the Amazon Linux 2023 x86-64 AMI from [CC Lab 12](../../Labs/La
 
 ### Step 1.3: Build the Networking Module (4 marks)
 
-Create the VPC in root `main.tf`. Pass its `vpc_id` and `default_route_table_id`, along with the subnet CIDR, Availability Zone, and environment prefix, into `modules/networking/`.
+Create the VPC in root `main.tf`. Pass the VPC’s `id` as `vpc_id` and its `default_route_table_id` to `modules/networking/`, along with the subnet CIDR, Availability Zone, and environment prefix.
 
 - **VPC:** Use the configured CIDR and enable DNS support and DNS hostnames.
 - **Public subnet:** Create it in the VPC using the configured subnet CIDR and Availability Zone. Set `map_public_ip_on_launch = true`.
