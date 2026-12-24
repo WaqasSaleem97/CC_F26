@@ -74,7 +74,7 @@ This exercises **backend failover**. The single proxy and single Availability Zo
 
 ### Required Screenshot Filenames
 
-Save all **61 required screenshots** in `Assignments/Assignment02/screenshots/`. Use the filenames as listed, including the existing `bonus1_`, `bonus2_`, `bonus3_`, and `assignment_part6_` prefixes.
+Save all **61 required screenshots** in `Assignments/Assignment02/screenshots/`. Use the exact filenames below.
 
 ```text
 assignment_part1_project_structure.png
@@ -127,12 +127,12 @@ assignment_part5_security_headers.png
 assignment_part5_http_redirect.png
 assignment_part5_error_log_analysis.png
 assignment_part5_access_log_analysis.png
-bonus1_custom_404.png
-bonus1_custom_502.png
-bonus2_rate_limit_config.png
-bonus2_rate_limit_test.png
-bonus3_health_check_script.png
-bonus3_health_log.png
+task6_custom_404.png
+task6_custom_502.png
+task6_rate_limit_config.png
+task6_rate_limit_test.png
+task6_health_check_script.png
+task6_health_log.png
 assignment_part6_readme.png
 assignment_part6_terraform_destroy_prompt.png
 assignment_part6_terraform_destroy_complete.png
@@ -831,23 +831,23 @@ Complete all three steps before destroying the AWS stack in Task 7.
 
 Create custom 404, 502, and 503 pages. Configure Nginx to serve them and use `proxy_intercept_errors on;` for proxied error responses. Use a fresh missing URL for the 404 test and the uncached endpoint with backends stopped for the 502 test. Restore the services afterwards.
 
-- Screenshot as `bonus1_custom_404.png` — show your custom 404 page.
-- Screenshot as `bonus1_custom_502.png` — show your custom 502 page.
+- Screenshot as `task6_custom_404.png` — show your custom 404 page.
+- Screenshot as `task6_custom_502.png` — show your custom 502 page.
 
 ### Step 6.2: Request Rate Limiting (3 marks)
 
 Define `limit_req_zone` in the `http` block and apply `limit_req` in the proxied location. Set `limit_req_status 429;` so the rejection status matches the assignment. On your own lab endpoint, send a small controlled burst above the configured threshold.
 
-- Screenshot as `bonus2_rate_limit_config.png` — show the zone, location directive, and status.
-- Screenshot as `bonus2_rate_limit_test.png` — show the HTTP 429 result.
+- Screenshot as `task6_rate_limit_config.png` — show the zone, location directive, and status.
+- Screenshot as `task6_rate_limit_test.png` — show the HTTP 429 result.
 
 ### Step 6.3: Backend Health Monitoring (4 marks)
 
 Create a script that checks backend HTTP health every 30 seconds, logs status, and alerts on failure. Use the backends' private IPs from the Nginx instance to check HTTP. If you automate recovery, restart Apache on the correct lab backend using authorized access and record the action.
 
 - Submit the health-check script in `project/scripts/`.
-- Screenshot as `bonus3_health_check_script.png` — show the script.
-- Screenshot as `bonus3_health_log.png` — show a health check and a recorded failure or recovery.
+- Screenshot as `task6_health_check_script.png` — show the script.
+- Screenshot as `task6_health_log.png` — show a health check and a recorded failure or recovery.
 
 ---
 
