@@ -235,19 +235,20 @@ The example uses the Amazon Linux 2023 x86-64 AMI from [CC Lab 12](../../Labs/La
 
 ### Step 1.3: Build the Networking Module (4 marks)
 
-In `modules/networking/`, create these resources:
+Configure these resources in your networking module:
 
 - **VPC:** Use the configured VPC CIDR. Enable DNS support and DNS hostnames so instances can report a public DNS name.
 - **Public subnet:** Use the configured subnet CIDR and Availability Zone. Set `map_public_ip_on_launch = true`.
 - **Internet Gateway:** Attach it to the VPC.
-- **Route table:** Send traffic for `0.0.0.0/0` through the Internet Gateway.
-- **Route table association:** Associate the route table with the public subnet.
+- **Main route table:** Manage the new lab VPC’s default route table with `aws_default_route_table`. Use the VPC’s `default_route_table_id` and add a route for `0.0.0.0/0` with the Internet Gateway as its target.
+
+If you create the VPC outside the subnet module, pass its VPC ID and `default_route_table_id` to the module as shown in [Lab 12, Task 4](../../Labs/Lab12/README.md#task-4-create-a-terraform-subnet-module). The subnet automatically uses the VPC’s main route table unless another table is explicitly associated with it. Add `aws_route_table_association` only if you use a separate custom route table.
 
 Tag the VPC, subnet, Internet Gateway, and route table using the environment prefix (`env_prefix`).
 
 Expose `vpc_id`, `subnet_id`, `igw_id`, and `route_table_id` as module outputs.
 
-- Screenshot as `assignment_part1_networking_module_main.png` — show the VPC, subnet, gateway, and route association.
+- Screenshot as `assignment_part1_networking_module_main.png` — show the VPC, subnet, Internet Gateway, and IPv4 default route.
 - Screenshot as `assignment_part1_networking_module_outputs.png` — show all four outputs.
 
 ### Step 1.4: Build the Security Module (5 marks)
@@ -656,7 +657,7 @@ cat outputs.json
 
 ### Step 4.3: Verify the AWS Console and Bootstrap (4 marks)
 
-In the **Singapore** console, verify the VPC, subnet route association, Internet Gateway, both security groups, key pairs, and four running EC2 instances. Wait for User Data to finish before testing.
+In the **Singapore** console, verify the VPC, subnet, route table used by that subnet, Internet Gateway, both security groups, key pairs, and four running EC2 instances. Wait for User Data to finish before testing.
 
 - Screenshot as `assignment_part4_aws_vpc.png` — show the VPC and region.
 - Screenshot as `assignment_part4_aws_subnet.png` — show the subnet and Availability Zone.
@@ -952,6 +953,7 @@ Submit the GitHub folder URL and the PDF using the course submission instruction
 
 - [AWS: Regions and Availability Zones](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html)
 - [AWS: Security group rules and references](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html)
+- [AWS: Subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html)
 - [AWS: Use IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html)
 - [AWS: Verify an EC2 SSH host fingerprint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html)
 - [HashiCorp: Terraform modules](https://developer.hashicorp.com/terraform/language/modules)
