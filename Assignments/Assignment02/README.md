@@ -235,20 +235,18 @@ The example uses the Amazon Linux 2023 x86-64 AMI from [CC Lab 12](../../Labs/La
 
 ### Step 1.3: Build the Networking Module (4 marks)
 
-Configure these resources in your networking module:
+Create the VPC in root `main.tf`. Pass its `vpc_id` and `default_route_table_id`, along with the subnet CIDR, Availability Zone, and environment prefix, into `modules/networking/`.
 
-- **VPC:** Use the configured VPC CIDR. Enable DNS support and DNS hostnames so instances can report a public DNS name.
-- **Public subnet:** Use the configured subnet CIDR and Availability Zone. Set `map_public_ip_on_launch = true`.
-- **Internet Gateway:** Attach it to the VPC.
-- **Main route table:** Manage the new lab VPC’s default route table with `aws_default_route_table`. Use the VPC’s `default_route_table_id` and add a route for `0.0.0.0/0` with the Internet Gateway as its target.
+- **VPC:** Use the configured CIDR and enable DNS support and DNS hostnames.
+- **Public subnet:** Create it in the VPC using the configured subnet CIDR and Availability Zone. Set `map_public_ip_on_launch = true`.
+- **Internet Gateway:** Attach it to the VPC using `var.vpc_id`.
+- **Default route table:** Use `aws_default_route_table` with `default_route_table_id = var.default_route_table_id`. Add `0.0.0.0/0` with the Internet Gateway ID as its target.
 
-If you create the VPC outside the subnet module, pass its VPC ID and `default_route_table_id` to the module as shown in [Lab 12, Task 4](../../Labs/Lab12/README.md#task-4-create-a-terraform-subnet-module). The subnet automatically uses the VPC’s main route table unless another table is explicitly associated with it. Add `aws_route_table_association` only if you use a separate custom route table.
+Tag the VPC, subnet, Internet Gateway, and route table using `env_prefix`.
 
-Tag the VPC, subnet, Internet Gateway, and route table using the environment prefix (`env_prefix`).
+Expose `vpc_id` from the module input and expose `subnet_id`, `igw_id`, and `route_table_id` from the module resources.
 
-Expose `vpc_id`, `subnet_id`, `igw_id`, and `route_table_id` as module outputs.
-
-- Screenshot as `assignment_part1_networking_module_main.png` — show the VPC, subnet, Internet Gateway, and IPv4 default route.
+- Screenshot as `assignment_part1_networking_module_main.png` — show the module’s public subnet, Internet Gateway, and IPv4 default route.
 - Screenshot as `assignment_part1_networking_module_outputs.png` — show all four outputs.
 
 ### Step 1.4: Build the Security Module (5 marks)
@@ -320,7 +318,7 @@ In `modules/webserver/`, accept `env_prefix`, `instance_name`, `instance_type`, 
 
 ### Step 2.2: Create One Proxy and Three Backends (4 marks)
 
-Call your networking and security modules in root `main.tf`. Instantiate the webserver module once for Nginx and use `for_each`, keyed by backend name, for the three Apache instances.
+In root `main.tf`, pass the VPC’s `id` and `default_route_table_id` to the networking module. Pass its `vpc_id` output to the security module. Instantiate the webserver module once for Nginx and use `for_each`, keyed by backend name, for the three Apache instances.
 
 ```hcl
 module "nginx_server" {
