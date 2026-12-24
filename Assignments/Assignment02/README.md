@@ -1,12 +1,12 @@
 # Assignment 02: Deploy a Multi-Tier Web Stack with Terraform and Nginx
 
-**Total marks:** 100, plus up to 10 bonus marks  
+**Total marks:** 100  
 **Execution environment:** Your GitHub Codespace and assigned AWS lab account  
 **Submission repository:** `CC`  
 **Submission directory:** `Assignments/Assignment02`  
 **Screenshot directory:** `Assignments/Assignment02/screenshots`
 
-Provision four EC2 instances using Terraform modules. Configure one Nginx instance to terminate HTTPS, distribute requests between two Apache backends, cache responses, and send traffic to a third backend if both primaries are unavailable.
+Provision four EC2 instances using Terraform modules. Configure one Nginx instance to terminate HTTPS, distribute requests between two Apache backends, cache responses, and send traffic to a third backend if both primaries are unavailable. Add custom error pages, request rate limiting, and automated backend health checks before cleanup.
 
 ```text
 CC/
@@ -23,6 +23,7 @@ CC/
 - Provision and tag an AWS VPC, subnet, security groups, and EC2 instances using reusable Terraform modules.
 - Bootstrap Apache and Nginx with EC2 User Data and identify each backend using IMDSv2.
 - Verify HTTPS, load balancing, caching, and backend failover independently.
+- Configure custom error pages, rate limiting, and backend health monitoring.
 - Record evidence and destroy the AWS resources after testing.
 
 ```mermaid
@@ -52,8 +53,8 @@ This exercises **backend failover**. The single proxy and single Availability Zo
 - [Task 3: Prepare the Apache and Nginx User Data Scripts](#task-3-prepare-the-apache-and-nginx-user-data-scripts)
 - [Task 4: Deploy and Verify the AWS Infrastructure](#task-4-deploy-and-verify-the-aws-infrastructure)
 - [Task 5: Configure and Test Nginx](#task-5-configure-and-test-nginx)
-- [Task 6: Document the Project and Remove the AWS Resources](#task-6-document-the-project-and-remove-the-aws-resources)
-- [Bonus Tasks](#bonus-tasks)
+- [Task 6: Configure Error Pages, Rate Limits, and Health Monitoring](#task-6-configure-error-pages-rate-limits-and-health-monitoring)
+- [Task 7: Document the Project and Remove the AWS Resources](#task-7-document-the-project-and-remove-the-aws-resources)
 - [Grading Rubric](#grading-rubric)
 - [Troubleshooting](#troubleshooting)
 - [Summary](#summary)
@@ -69,11 +70,11 @@ This exercises **backend failover**. The single proxy and single Availability Zo
 2. For terminal evidence, show your Codespace or EC2 prompt, the command, and its relevant output. For browser evidence, show the page and address bar. Show the Singapore region for AWS Console screenshots.
 3. Capture your own work and keep the images readable and unedited. Add a short caption to each screenshot in your PDF.
 4. Keep AWS credentials, passwords, tokens, private keys, and Terraform state out of screenshots, the PDF, and Git.
-5. Capture bonus evidence only for tasks you attempt. Submit the assignment by the deadline announced for CC_F26.
+5. Capture the evidence for all seven tasks. Submit the assignment by the deadline announced for CC_F26.
 
 ### Required Screenshot Filenames
 
-Save all **55 required screenshots** in `Assignments/Assignment02/screenshots/`.
+Save all **61 required screenshots** in `Assignments/Assignment02/screenshots/`. Use the filenames as listed, including the existing `bonus1_`, `bonus2_`, `bonus3_`, and `assignment_part6_` prefixes.
 
 ```text
 assignment_part1_project_structure.png
@@ -126,22 +127,17 @@ assignment_part5_security_headers.png
 assignment_part5_http_redirect.png
 assignment_part5_error_log_analysis.png
 assignment_part5_access_log_analysis.png
-assignment_part6_readme.png
-assignment_part6_terraform_destroy_prompt.png
-assignment_part6_terraform_destroy_complete.png
-assignment_part6_aws_instances_destroyed.png
-assignment_part6_empty_state.png
-```
-
-Optional bonus evidence:
-
-```text
 bonus1_custom_404.png
 bonus1_custom_502.png
 bonus2_rate_limit_config.png
 bonus2_rate_limit_test.png
 bonus3_health_check_script.png
 bonus3_health_log.png
+assignment_part6_readme.png
+assignment_part6_terraform_destroy_prompt.png
+assignment_part6_terraform_destroy_complete.png
+assignment_part6_aws_instances_destroyed.png
+assignment_part6_empty_state.png
 ```
 
 ## Getting Started
@@ -159,9 +155,9 @@ The lab expects `ap-southeast-1`. Configure the region in both your AWS CLI prof
 
 ## Task 1: Organize the Terraform Project and Configure Networking
 
-**25 raw points**
+**21 marks**
 
-### Step 1.1: Set Up the Project Structure (5 points)
+### Step 1.1: Set Up the Project Structure (4 marks)
 
 From the root of your `CC` repository in the Codespace, create the assignment directories and work in `project/`:
 
@@ -207,7 +203,7 @@ outputs.json
 - Screenshot as `assignment_part1_project_structure.png` — show the files and module directories.
 - Screenshot as `assignment_part1_gitignore.png` — show the ignore rules.
 
-### Step 1.2: Define and Validate Variables (5 points)
+### Step 1.2: Define and Validate Variables (4 marks)
 
 In `variables.tf`, define and describe `aws_region`, `availability_zone`, `ami_id`, `vpc_cidr_block`, `subnet_cidr_block`, `env_prefix`, `instance_type`, and `public_key` as strings. The SSH variable contains the path to the **public** key. Use the private key only with your SSH client in the Codespace.
 
@@ -237,7 +233,7 @@ The example uses the Amazon Linux 2023 x86-64 AMI from [CC Lab 12](../../Labs/La
 - Screenshot as `assignment_part1_variables_tf.png` — show types, descriptions, and CIDR validation.
 - Screenshot as `assignment_part1_terraform_tfvars.png` — show the nonsecret regional and instance settings.
 
-### Step 1.3: Build the Networking Module (5 points)
+### Step 1.3: Build the Networking Module (4 marks)
 
 In `modules/networking/`, create a VPC, a public subnet in the configured Availability Zone, an Internet Gateway attached to the VPC, and a route table with a `0.0.0.0/0` route through that gateway. Associate the route table with the subnet. Enable VPC DNS support and DNS hostnames so the instances can report a public DNS name. Enable `map_public_ip_on_launch` on the subnet and tag resources using the environment prefix.
 
@@ -246,7 +242,7 @@ Expose `vpc_id`, `subnet_id`, `igw_id`, and `route_table_id` as module outputs.
 - Screenshot as `assignment_part1_networking_module_main.png` — show the VPC, subnet, gateway, and route association.
 - Screenshot as `assignment_part1_networking_module_outputs.png` — show all four outputs.
 
-### Step 1.4: Build the Security Module (5 points)
+### Step 1.4: Build the Security Module (5 marks)
 
 In `modules/security/`, take inputs for `vpc_id`, `env_prefix`, and `my_ip`. Create and tag two security groups. Output their IDs as `nginx_sg_id` and `backend_sg_id`.
 
@@ -260,7 +256,7 @@ Nginx must use the backends' **private IPs** for HTTP traffic. A browser connect
 - Screenshot as `assignment_part1_security_module.png` — show both security groups and the group reference for backend port 80.
 - After Task 4 deploys the resources, screenshot as `assignment_part1_security_groups_console.png` — show the deployed inbound rules for both groups.
 
-### Step 1.5: Define Reusable Local Values (5 points)
+### Step 1.5: Define Reusable Local Values (4 marks)
 
 In `locals.tf`, use the current Codespace's public IPv4 address for SSH. Define a common naming convention using `env_prefix` and reuse the same common tags and backend list across your modules.
 
@@ -290,9 +286,9 @@ Confirm that the response is an IPv4 address before applying. Apply from the sam
 
 ## Task 2: Create and Reuse the EC2 Webserver Module
 
-**15 raw points**
+**12 marks**
 
-### Step 2.1: Implement the Webserver Module (10 points)
+### Step 2.1: Implement the Webserver Module (8 marks)
 
 In `modules/webserver/`, accept `env_prefix`, `instance_name`, `instance_type`, `ami_id`, `availability_zone`, `subnet_id`, `security_group_id`, `public_key`, `script_path`, `instance_suffix`, and `common_tags`.
 
@@ -313,7 +309,7 @@ In `modules/webserver/`, accept `env_prefix`, `instance_name`, `instance_type`, 
 - Screenshot as `assignment_part2_webserver_module_main.png` — show the EC2 resource, key pair, tags, and User Data.
 - Screenshot as `assignment_part2_webserver_module_outputs.png` — show the three outputs.
 
-### Step 2.2: Create One Proxy and Three Backends (5 points)
+### Step 2.2: Create One Proxy and Three Backends (4 marks)
 
 Call your networking and security modules in root `main.tf`. Instantiate the webserver module once for Nginx and use `for_each`, keyed by backend name, for the three Apache instances.
 
@@ -357,9 +353,9 @@ module "backend_servers" {
 
 ## Task 3: Prepare the Apache and Nginx User Data Scripts
 
-**20 raw points**
+**16 marks**
 
-### Step 3.1: Set Up the Apache Backends (10 points)
+### Step 3.1: Set Up the Apache Backends (8 marks)
 
 Create `scripts/apache-setup.sh`. The first two declarations are Terraform template values from Task 2. The script installs Apache, reads nonsecret instance metadata using IMDSv2, and writes a page that identifies the backend and its role.
 
@@ -415,7 +411,7 @@ systemctl enable --now httpd
 - Screenshot as `assignment_part3_apache_script.png` — show the server identity, IMDSv2 setup, and generated page.
 - After Task 4, capture `assignment_part3_backend_webpage.png` using the local Apache check in Step 4.3.
 
-### Step 3.2: Configure Nginx and HTTPS (10 points)
+### Step 3.2: Configure Nginx and HTTPS (8 marks)
 
 Create `scripts/nginx-setup.sh`. The initial upstream addresses are valid loopback placeholders so Nginx can start and serve `/health` before the real backend addresses are known. The cached home page and the uncached `/backend-check` endpoint let you test caching and backend selection separately.
 
@@ -557,9 +553,9 @@ bash -n scripts/nginx-setup.sh
 
 ## Task 4: Deploy and Verify the AWS Infrastructure
 
-**15 raw points**
+**12 marks**
 
-### Step 4.1: Prepare the SSH Key and Deploy (5 points)
+### Step 4.1: Prepare the SSH Key and Deploy (4 marks)
 
 From the Codespace, use your existing lab SSH key. Generate a pair only if it does not already exist:
 
@@ -591,7 +587,7 @@ terraform apply assignment02.tfplan
 
 - Screenshot as `assignment_part4_terraform_apply.png` — show successful creation of the stack.
 
-### Step 4.2: Give the Stack Useful Outputs (5 points)
+### Step 4.2: Give the Stack Useful Outputs (4 marks)
 
 Add these outputs before planning. Include the proxy endpoint and the private IP of each backend in your configuration guide.
 
@@ -650,7 +646,7 @@ cat outputs.json
 - Screenshot as `assignment_part4_terraform_output.png` — show the proxy and backend outputs.
 - Screenshot as `assignment_part4_outputs_json.png` — show the generated JSON outputs.
 
-### Step 4.3: Verify the AWS Console and Bootstrap (5 points)
+### Step 4.3: Verify the AWS Console and Bootstrap (4 marks)
 
 In the **Singapore** console, verify the VPC, subnet route association, Internet Gateway, both security groups, key pairs, and four running EC2 instances. Wait for User Data to finish before testing.
 
@@ -678,9 +674,9 @@ Use the health response for the Task 3 Nginx screenshot. If either command fails
 
 ## Task 5: Configure and Test Nginx
 
-**25 raw points**
+**21 marks**
 
-### Step 5.1: Configure the Actual Backend Addresses (5 points)
+### Step 5.1: Configure the Actual Backend Addresses (4 marks)
 
 From the Codespace, connect to Nginx using its verified host key:
 
@@ -715,7 +711,7 @@ sudo systemctl status nginx --no-pager
 - Screenshot as `assignment_part5_nginx_test.png` — show the successful configuration test.
 - Screenshot as `assignment_part5_nginx_restart.png` — show the active service after restart.
 
-### Step 5.2: Verify HTTPS and Load Balancing (5 points)
+### Step 5.2: Verify HTTPS and Load Balancing (4 marks)
 
 Return to your Codespace. Copy the lab server's **public certificate** over the verified SSH connection. Use it to check the HTTPS endpoint:
 
@@ -743,7 +739,7 @@ done
 - Screenshot as `assignment_part5_web2_response.png` — show a web-2 response.
 - Screenshot as `assignment_part5_load_balancing_demo.png` — show the sequence of requests and both primary backends.
 
-### Step 5.3: Verify the Nginx Cache (5 points)
+### Step 5.3: Verify the Nginx Cache (4 marks)
 
 Run two GET requests to the **same new URL** on the cached home page. The unique query value creates a new cache key. Inspect `X-Cache-Status`; expect `MISS` first and `HIT` next.
 
@@ -766,7 +762,7 @@ sudo grep 'Cache:' /var/log/nginx/access.log | tail -20
 - Screenshot as `assignment_part5_cache_directory.png` — show the Nginx cache directory after requests.
 - Screenshot as `assignment_part5_access_log_cache.png` — show the cache statuses in the access log.
 
-### Step 5.4: Verify Backend Failover (5 points)
+### Step 5.4: Verify Backend Failover (5 marks)
 
 Use the backends' public IPs from `terraform output` for SSH. Verify each host key before connecting. Stop Apache first on web-1, run a fresh uncached request, then stop Apache on web-2 and retry. Always execute the service commands on the named **Apache backend**.
 
@@ -798,7 +794,7 @@ systemctl is-active httpd
 
 - Screenshot as `assignment_part5_services_restored.png` — show traffic returning to web-1 and web-2.
 
-### Step 5.5: Check TLS, Headers, Redirects, and Logs (5 points)
+### Step 5.5: Check TLS, Headers, Redirects, and Logs (4 marks)
 
 In the Codespace, verify the certificate's IP SAN, inspect the HTTPS security headers, and measure a response time. Check that an HTTP request for `/` redirects to HTTPS.
 
@@ -825,19 +821,49 @@ sudo tail -50 /var/log/nginx/access.log
 
 ---
 
-## Task 6: Document the Project and Remove the AWS Resources
+## Task 6: Configure Error Pages, Rate Limits, and Health Monitoring
 
-**10 raw points**
+**10 marks**
 
-### Step 6.1: Document the Implementation (5 points)
+Complete all three steps before destroying the AWS stack in Task 7.
+
+### Step 6.1: Custom Error Pages (3 marks)
+
+Create custom 404, 502, and 503 pages. Configure Nginx to serve them and use `proxy_intercept_errors on;` for proxied error responses. Use a fresh missing URL for the 404 test and the uncached endpoint with backends stopped for the 502 test. Restore the services afterwards.
+
+- Screenshot as `bonus1_custom_404.png` — show your custom 404 page.
+- Screenshot as `bonus1_custom_502.png` — show your custom 502 page.
+
+### Step 6.2: Request Rate Limiting (3 marks)
+
+Define `limit_req_zone` in the `http` block and apply `limit_req` in the proxied location. Set `limit_req_status 429;` so the rejection status matches the assignment. On your own lab endpoint, send a small controlled burst above the configured threshold.
+
+- Screenshot as `bonus2_rate_limit_config.png` — show the zone, location directive, and status.
+- Screenshot as `bonus2_rate_limit_test.png` — show the HTTP 429 result.
+
+### Step 6.3: Backend Health Monitoring (4 marks)
+
+Create a script that checks backend HTTP health every 30 seconds, logs status, and alerts on failure. Use the backends' private IPs from the Nginx instance to check HTTP. If you automate recovery, restart Apache on the correct lab backend using authorized access and record the action.
+
+- Submit the health-check script in `project/scripts/`.
+- Screenshot as `bonus3_health_check_script.png` — show the script.
+- Screenshot as `bonus3_health_log.png` — show a health check and a recorded failure or recovery.
+
+---
+
+## Task 7: Document the Project and Remove the AWS Resources
+
+**8 marks**
+
+### Step 7.1: Document the Implementation (4 marks)
 
 Write `project/README.md` with an architecture diagram, prerequisites, deployment instructions, module inputs/outputs, security-group rules, backend configuration, tests, log locations, and troubleshooting. Explain what the backup test proves and the limitation of having one proxy in one Availability Zone.
 
 - Screenshot as `assignment_part6_readme.png` — show the project README and architecture overview.
 
-### Step 6.2: Destroy and Verify (5 points)
+### Step 7.2: Destroy and Verify (4 marks)
 
-After you have captured all evidence, review the destroy prompt in your assigned AWS account. Confirm only when the listed resources belong to your assignment.
+After completing the tests in Tasks 5 and 6, review the destroy prompt in your assigned AWS account. Confirm only when the listed resources belong to your assignment.
 
 ```bash
 terraform destroy
@@ -865,47 +891,20 @@ The EC2 query should return `[]`. In the console, also verify that the assignmen
 
 ---
 
-## Bonus Tasks
-
-Optional: up to **10 bonus points**. Complete these before cleanup and include screenshots only for the bonus tasks you attempt.
-
-### Bonus 1: Custom Error Pages (3 points)
-
-Create custom 404, 502, and 503 pages. Configure Nginx to serve them and use `proxy_intercept_errors on;` for proxied error responses. Use a fresh missing URL for the 404 test and the uncached endpoint with backends stopped for the 502 test. Restore the services afterwards.
-
-- Screenshot as `bonus1_custom_404.png` — show your custom 404 page.
-- Screenshot as `bonus1_custom_502.png` — show your custom 502 page.
-
-### Bonus 2: Request Rate Limiting (3 points)
-
-Define `limit_req_zone` in the `http` block and apply `limit_req` in the proxied location. Set `limit_req_status 429;` so the rejection status matches the assignment. On your own lab endpoint, send a small controlled burst above the configured threshold.
-
-- Screenshot as `bonus2_rate_limit_config.png` — show the zone, location directive, and status.
-- Screenshot as `bonus2_rate_limit_test.png` — show the HTTP 429 result.
-
-### Bonus 3: Backend Health Monitoring (4 points)
-
-Create a script that checks backend HTTP health every 30 seconds, logs status, and alerts on failure. Use the backends' private IPs from the Nginx instance to check HTTP. If you automate recovery, restart Apache on the correct lab backend using authorized access and record the action.
-
-- Submit the health-check script in `project/scripts/`.
-- Screenshot as `bonus3_health_check_script.png` — show the script.
-- Screenshot as `bonus3_health_log.png` — show a health check and a recorded failure or recovery.
-
----
-
 ## Grading Rubric
 
-The six required tasks are assessed out of **110 raw points**. The base grade out of 100 is `(raw points earned ÷ 110) × 100`. Up to 10 optional bonus marks are added separately. Code quality and report quality count within the relevant task criteria.
+All seven tasks are required and together are worth **100 marks**. In Task 6, custom error pages are worth 3 marks, rate limiting is worth 3, and backend health monitoring is worth 4. Code and report quality are assessed within the relevant task.
 
-| Required work | Raw points | Evidence and criteria |
+| Required work | Marks | Evidence and criteria |
 | --- | ---: | --- |
-| Task 1: Project and infrastructure | 25 | Project files, variables, networking, security groups, and locals |
-| Task 2: Webserver module | 15 | Reusable inputs and outputs, unique instances, and correct group assignment |
-| Task 3: User Data scripts | 20 | Working Apache and Nginx bootstrap, backend identity, and TLS/cache configuration |
-| Task 4: AWS deployment | 15 | Reviewed plan, successful apply, outputs, and console verification |
-| Task 5: Nginx tests | 25 | Private upstreams, load balancing, cache, failover, TLS, and log analysis |
-| Task 6: Documentation and cleanup | 10 | Project README, complete PDF evidence, and verified removal |
-| **Total required** | **110** | **Scaled to 100 marks** |
+| Task 1: Project and infrastructure | 21 | Project files, variables, networking, security groups, and locals |
+| Task 2: Webserver module | 12 | Reusable inputs and outputs, unique instances, and correct group assignment |
+| Task 3: User Data scripts | 16 | Working Apache and Nginx bootstrap, backend identity, and TLS/cache configuration |
+| Task 4: AWS deployment | 12 | Reviewed plan, successful apply, outputs, and console verification |
+| Task 5: Nginx tests | 21 | Private upstreams, load balancing, cache, failover, TLS, and log analysis |
+| Task 6: Error pages, rate limiting, and health monitoring | 10 | Custom error responses, verified HTTP 429, and a health-check script and logs |
+| Task 7: Documentation and cleanup | 8 | Project README, complete PDF evidence, and verified removal |
+| **Total** | **100** | |
 
 ## Troubleshooting
 
@@ -917,14 +916,15 @@ The six required tasks are assessed out of **110 raw points**. The base grade ou
 
 ## Summary
 
-This assignment combines Terraform provisioning with EC2 User Data, Nginx TLS termination, and Apache. Your evidence shows that the two primaries receive live traffic, the cache serves repeated requests, and the backup responds after both primaries stop. The final checks confirm cleanup.
+This assignment combines Terraform provisioning with EC2 User Data, Nginx TLS termination, and Apache. Your evidence shows that the two primaries receive live traffic, the cache serves repeated requests, and the backup responds after both primaries stop. The additional checks verify custom errors, rate limiting, and health monitoring. The final checks confirm cleanup.
 
 ## Final Submission Checklist
 
 - [ ] All four instances deployed in `ap-southeast-1`, with backend HTTP restricted to the Nginx security group.
 - [ ] I demonstrated both primaries, a cache MISS and HIT, backup activation, restored services, and verified HTTPS.
 - [ ] I destroyed the lab stack and captured the state and AWS console checks.
-- [ ] I used all 55 required screenshot filenames and included captions in the PDF.
+- [ ] I tested the custom error pages, rate limiting, and backend health monitor before cleanup.
+- [ ] I used all 61 required screenshot filenames and included captions in the PDF.
 - [ ] My submission includes the project code and example variables. My evidence and Git history contain no credentials, private keys, or Terraform state.
 - [ ] My instructor can open the assignment folder on GitHub and the submitted PDF.
 
