@@ -235,7 +235,15 @@ The example uses the Amazon Linux 2023 x86-64 AMI from [CC Lab 12](../../Labs/La
 
 ### Step 1.3: Build the Networking Module (4 marks)
 
-In `modules/networking/`, create a VPC, a public subnet in the configured Availability Zone, an Internet Gateway attached to the VPC, and a route table with a `0.0.0.0/0` route through that gateway. Associate the route table with the subnet. Enable VPC DNS support and DNS hostnames so the instances can report a public DNS name. Enable `map_public_ip_on_launch` on the subnet and tag resources using the environment prefix.
+In `modules/networking/`, create these resources:
+
+- **VPC:** Use the configured VPC CIDR. Enable DNS support and DNS hostnames so instances can report a public DNS name.
+- **Public subnet:** Use the configured subnet CIDR and Availability Zone. Set `map_public_ip_on_launch = true`.
+- **Internet Gateway:** Attach it to the VPC.
+- **Route table:** Send traffic for `0.0.0.0/0` through the Internet Gateway.
+- **Route table association:** Associate the route table with the public subnet.
+
+Tag the VPC, subnet, Internet Gateway, and route table using the environment prefix (`env_prefix`).
 
 Expose `vpc_id`, `subnet_id`, `igw_id`, and `route_table_id` as module outputs.
 
