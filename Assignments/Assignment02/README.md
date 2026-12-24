@@ -6,7 +6,7 @@
 **Submission directory:** `Assignments/Assignment02`  
 **Screenshot directory:** `Assignments/Assignment02/screenshots`
 
-Provision four EC2 instances using Terraform modules. Configure one Nginx instance to terminate HTTPS, distribute requests between two Apache backends, cache responses, and send traffic to a third backend if both primaries are unavailable. Add custom error pages, request rate limiting, and automated backend health checks before cleanup.
+Create a VPC in root `main.tf` and use a networking module for the public subnet, Internet Gateway, and default route table. Provision four EC2 instances with Terraform. Configure one Nginx instance to terminate HTTPS, distribute requests between two Apache backends, cache responses, and send traffic to a third backend if both primaries are unavailable. Add custom error pages, request rate limiting, and automated backend health checks before cleanup.
 
 ```text
 CC/
@@ -20,7 +20,7 @@ CC/
 
 ## Assignment Objective
 
-- Provision and tag an AWS VPC, subnet, security groups, and EC2 instances using reusable Terraform modules.
+- Create and tag a VPC in the root configuration. Use Terraform modules to configure its public subnet, Internet Gateway, default route table, security groups, and EC2 instances.
 - Bootstrap Apache and Nginx with EC2 User Data and identify each backend using IMDSv2.
 - Verify HTTPS, load balancing, caching, and backend failover independently.
 - Configure custom error pages, rate limiting, and backend health monitoring.
@@ -28,10 +28,18 @@ CC/
 
 ```mermaid
 flowchart TD
-    client["Client"] -->|"HTTPS 443"| proxy["Nginx proxy"]
-    proxy -->|"Private HTTP 80"| web1["web-1 primary"]
-    proxy -->|"Private HTTP 80"| web2["web-2 primary"]
-    proxy -->|"Private HTTP 80"| web3["web-3 backup"]
+    client["Client"]
+    subgraph vpc["Assignment VPC"]
+        igw["Internet Gateway"]
+        subgraph subnet["Public subnet using the VPC main route table"]
+            proxy["Nginx proxy"]
+            proxy -->|"Private HTTP 80"| web1["web-1 primary"]
+            proxy -->|"Private HTTP 80"| web2["web-2 primary"]
+            proxy -->|"Private HTTP 80"| web3["web-3 backup"]
+        end
+    end
+    client -->|"HTTPS 443"| igw
+    igw --> proxy
 ```
 
 This exercises **backend failover**. The single proxy and single Availability Zone are still single points of failure.
@@ -172,13 +180,13 @@ Create the following files. The `README.md` in `project/` documents your impleme
 project/
 ├── README.md
 ├── .gitignore
-├── main.tf
+├── main.tf                                      # VPC and module calls
 ├── variables.tf
 ├── outputs.tf
 ├── locals.tf
 ├── terraform.tfvars.example
 ├── modules/
-│   ├── networking/{main.tf,variables.tf,outputs.tf}
+│   ├── networking/{main.tf,variables.tf,outputs.tf}  # subnet, gateway, default route table
 │   ├── security/{main.tf,variables.tf,outputs.tf}
 │   └── webserver/{main.tf,variables.tf,outputs.tf}
 └── scripts/
@@ -235,12 +243,12 @@ The example uses the Amazon Linux 2023 x86-64 AMI from [CC Lab 12](../../Labs/La
 
 ### Step 1.3: Build the Networking Module (4 marks)
 
-Create the VPC in root `main.tf`. Pass the VPC’s `id` as `vpc_id` and its `default_route_table_id` to `modules/networking/`, along with the subnet CIDR, Availability Zone, and environment prefix.
+Create the VPC as `aws_vpc.myapp_vpc` in root `main.tf`. Pass its `id` as `vpc_id` and its `default_route_table_id` to `modules/networking/`, along with the subnet CIDR, Availability Zone, and environment prefix.
 
 - **VPC:** Use the configured CIDR and enable DNS support and DNS hostnames.
 - **Public subnet:** Create it in the VPC using the configured subnet CIDR and Availability Zone. Set `map_public_ip_on_launch = true`.
 - **Internet Gateway:** Attach it to the VPC using `var.vpc_id`.
-- **Default route table:** Use `aws_default_route_table` with `default_route_table_id = var.default_route_table_id`. Add `0.0.0.0/0` with the Internet Gateway ID as its target.
+- **Default route table:** Manage the VPC’s main route table with `aws_default_route_table` and `default_route_table_id = var.default_route_table_id`. Add `0.0.0.0/0` with the Internet Gateway ID as its target. The public subnet uses this table.
 
 Tag the VPC, subnet, Internet Gateway, and route table using `env_prefix`.
 
@@ -251,7 +259,7 @@ Expose `vpc_id` from the module input and expose `subnet_id`, `igw_id`, and `rou
 
 ### Step 1.4: Build the Security Module (5 marks)
 
-In `modules/security/`, take inputs for `vpc_id`, `env_prefix`, and `my_ip`. Create and tag two security groups. Output their IDs as `nginx_sg_id` and `backend_sg_id`.
+In `modules/security/`, take inputs for `vpc_id`, `env_prefix`, and `my_ip`. Pass `aws_vpc.myapp_vpc.id` as `vpc_id` so both security groups are in the same VPC as the subnet. Create and tag two security groups. Output their IDs as `nginx_sg_id` and `backend_sg_id`.
 
 | Security group | Inbound SSH (TCP 22) | Inbound Web Traffic | Outbound |
 | --- | --- | --- | --- |
@@ -318,9 +326,25 @@ In `modules/webserver/`, accept `env_prefix`, `instance_name`, `instance_type`, 
 
 ### Step 2.2: Create One Proxy and Three Backends (4 marks)
 
-In root `main.tf`, pass the VPC’s `id` and `default_route_table_id` to the networking module. Pass its `vpc_id` output to the security module. Instantiate the webserver module once for Nginx and use `for_each`, keyed by backend name, for the three Apache instances.
+In root `main.tf`, connect the networking and security modules to `aws_vpc.myapp_vpc`. Each EC2 module uses the public subnet ID from the networking module and the appropriate security group ID. Instantiate the webserver module once for Nginx and use `for_each`, keyed by backend name, for the three Apache instances.
 
 ```hcl
+module "networking" {
+  source                 = "./modules/networking"
+  vpc_id                 = aws_vpc.myapp_vpc.id
+  default_route_table_id = aws_vpc.myapp_vpc.default_route_table_id
+  subnet_cidr_block      = var.subnet_cidr_block
+  availability_zone      = var.availability_zone
+  env_prefix             = var.env_prefix
+}
+
+module "security" {
+  source     = "./modules/security"
+  vpc_id     = aws_vpc.myapp_vpc.id
+  env_prefix = var.env_prefix
+  my_ip      = local.my_ip
+}
+
 module "nginx_server" {
   source            = "./modules/webserver"
   env_prefix        = var.env_prefix
@@ -573,7 +597,7 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
 
 - Screenshot as `assignment_part4_ssh_keygen.png` — show key generation or the existing public key file name. Keep the private key contents out of the screenshot.
 
-After implementing the outputs in Step 4.2, initialize and format Terraform, then validate and review the plan in `project/`. Verify that the provider is set to Singapore and the plan contains one Nginx and three Apache instances.
+After implementing the outputs in Step 4.2, initialize and format Terraform, then validate and review the plan in `project/`. Verify that the provider is set to Singapore. Check that the plan shows the root VPC, the networking module’s subnet, Internet Gateway, and default route table, one Nginx instance, and three Apache instances.
 
 ```bash
 terraform init
@@ -601,12 +625,22 @@ Add these outputs before planning. Include the proxy endpoint and the private IP
 ```hcl
 output "vpc_id" {
   description = "Assignment VPC ID"
-  value       = module.networking.vpc_id
+  value       = aws_vpc.myapp_vpc.id
 }
 
 output "subnet_id" {
   description = "Assignment subnet ID"
   value       = module.networking.subnet_id
+}
+
+output "igw_id" {
+  description = "Internet Gateway attached to the assignment VPC"
+  value       = module.networking.igw_id
+}
+
+output "route_table_id" {
+  description = "VPC main route table used by the public subnet"
+  value       = module.networking.route_table_id
 }
 
 output "nginx_public_ip" {
@@ -650,15 +684,15 @@ terraform output -json > outputs.json
 cat outputs.json
 ```
 
-- Screenshot as `assignment_part4_terraform_output.png` — show the proxy and backend outputs.
+- Screenshot as `assignment_part4_terraform_output.png` — show the VPC, subnet, Internet Gateway, and route table IDs, plus the proxy and backend outputs.
 - Screenshot as `assignment_part4_outputs_json.png` — show the generated JSON outputs.
 
 ### Step 4.3: Verify the AWS Console and Bootstrap (4 marks)
 
-In the **Singapore** console, verify the VPC, subnet, route table used by that subnet, Internet Gateway, both security groups, key pairs, and four running EC2 instances. Wait for User Data to finish before testing.
+In the **Singapore** console, find the VPC using the `vpc_id` output. Check the subnet’s **Route table** tab: the table ID should match the `route_table_id` output, be the VPC’s main route table, and contain `0.0.0.0/0` with the Internet Gateway from the `igw_id` output as its target. Verify both security groups, the key pairs, and all four running EC2 instances. Wait for User Data to finish before testing.
 
 - Screenshot as `assignment_part4_aws_vpc.png` — show the VPC and region.
-- Screenshot as `assignment_part4_aws_subnet.png` — show the subnet and Availability Zone.
+- Screenshot as `assignment_part4_aws_subnet.png` — show the public subnet, its route table ID, and the default route to the Internet Gateway.
 - Screenshot as `assignment_part4_aws_security_groups.png` — show the Nginx and backend security groups.
 - Screenshot as `assignment_part4_aws_instances.png` — show all four assignment instances.
 
@@ -864,7 +898,7 @@ Create a script that checks backend HTTP health every 30 seconds, logs status, a
 
 ### Step 7.1: Document the Implementation (4 marks)
 
-Write `project/README.md` with an architecture diagram, prerequisites, deployment instructions, module inputs/outputs, security-group rules, backend configuration, tests, log locations, and troubleshooting. Explain what the backup test proves and the limitation of having one proxy in one Availability Zone.
+Write `project/README.md` with an architecture diagram, prerequisites, deployment instructions, module inputs and outputs, security-group rules, backend configuration, tests, log locations, and troubleshooting. Document the VPC in root `main.tf`, how its ID and default route table ID are passed to the networking module, and how the subnet routes internet traffic through the Internet Gateway. Explain what the backup test proves and the limitation of having one proxy in one Availability Zone.
 
 - Screenshot as `assignment_part6_readme.png` — show the project README and architecture overview.
 
@@ -891,7 +925,7 @@ aws ec2 describe-instances --region ap-southeast-1 \
   --query 'Reservations[].Instances[].InstanceId' --output json
 ```
 
-The EC2 query should return `[]`. In the console, also verify that the assignment's VPC and associated networking resources have been removed. Recently terminated instances may still appear in the console.
+The EC2 query should return `[]`. In the console, also verify that the assignment VPC, its public subnet, its main route table, and its Internet Gateway have been removed. Recently terminated instances may still appear in the console.
 
 - Screenshot as `assignment_part6_aws_instances_destroyed.png` — show the completed cleanup for your instances in Singapore.
 - Screenshot as `assignment_part6_empty_state.png` — show `terraform state list` with no managed resources.
@@ -904,10 +938,10 @@ All seven tasks are required and together are worth **100 marks**. In Task 6, cu
 
 | Required work | Marks | Evidence and criteria |
 | --- | ---: | --- |
-| Task 1: Project and infrastructure | 21 | Project files, variables, networking, security groups, and locals |
+| Task 1: Project and infrastructure | 21 | Project files, variables, root VPC, subnet, gateway, default route table, security groups, and locals |
 | Task 2: Webserver module | 12 | Reusable inputs and outputs, unique instances, and correct group assignment |
 | Task 3: User Data scripts | 16 | Working Apache and Nginx bootstrap, backend identity, and TLS/cache configuration |
-| Task 4: AWS deployment | 12 | Reviewed plan, successful apply, outputs, and console verification |
+| Task 4: AWS deployment | 12 | Reviewed plan, successful apply, outputs, and console verification of the VPC and main route |
 | Task 5: Nginx tests | 21 | Private upstreams, load balancing, cache, failover, TLS, and log analysis |
 | Task 6: Error pages, rate limiting, and health monitoring | 10 | Custom error responses, verified HTTP 429, and a health-check script and logs |
 | Task 7: Documentation and cleanup | 8 | Project README, complete PDF evidence, and verified removal |
@@ -923,10 +957,11 @@ All seven tasks are required and together are worth **100 marks**. In Task 6, cu
 
 ## Summary
 
-This assignment combines Terraform provisioning with EC2 User Data, Nginx TLS termination, and Apache. Your evidence shows that the two primaries receive live traffic, the cache serves repeated requests, and the backup responds after both primaries stop. The additional checks verify custom errors, rate limiting, and health monitoring. The final checks confirm cleanup.
+Terraform creates the VPC in root `main.tf`, and the networking module configures its public subnet, Internet Gateway, and default route table. EC2 User Data sets up Nginx and Apache. Your evidence shows that the two primaries receive live traffic, the cache serves repeated requests, and the backup responds after both primaries stop. The additional checks verify custom errors, rate limiting, and health monitoring. The final checks confirm cleanup.
 
 ## Final Submission Checklist
 
+- [ ] The VPC is defined in root `main.tf`, and the public subnet uses the VPC’s main route table with an Internet Gateway route.
 - [ ] All four instances deployed in `ap-southeast-1`, with backend HTTP restricted to the Nginx security group.
 - [ ] I demonstrated both primaries, a cache MISS and HIT, backup activation, restored services, and verified HTTPS.
 - [ ] I destroyed the lab stack and captured the state and AWS console checks.
