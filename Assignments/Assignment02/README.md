@@ -1,5 +1,6 @@
 # Assignment 02: Deploy a Multi-Tier Web Stack with Terraform and Nginx
 
+**Deadline:** 30 December 2026  
 **Total marks:** 100  
 **Execution environment:** Your GitHub Codespace and assigned AWS lab account  
 **Submission repository:** `CC`  
@@ -78,7 +79,7 @@ This exercises **backend failover**. The single proxy and single Availability Zo
 2. For terminal evidence, show your Codespace or EC2 prompt, the command, and its relevant output. For browser evidence, show the page and address bar. Show the Singapore region for AWS Console screenshots.
 3. Capture your own work and keep the images readable and unedited. Add a short caption to each screenshot in your PDF.
 4. Keep AWS credentials, passwords, tokens, private keys, and Terraform state out of screenshots, the PDF, and Git.
-5. Capture the evidence for all seven tasks. Submit the assignment by the deadline announced for CC_F26.
+5. Capture the evidence for all seven tasks.
 
 ### Required Screenshot Filenames
 
