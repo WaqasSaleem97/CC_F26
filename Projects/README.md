@@ -58,9 +58,9 @@ This directory contains ten project specifications based only on the concepts co
 | [Project 5](Project5.md) | Taanis Zahra, Fiza Jabbar, Mahnoor Pervaiz | 3 |
 | [Project 5](Project5.md) | Laiba Amjad, Maleeha Nadeem, Umaiza Waseem | 3 |
 | [Project 5](Project5.md) | Anoosha Irfan, Eman Tanveer, Areesha Tasawar | 3 |
-| [Project 6](Project6.md) | Seerat Fatima, Laiba Malik | 2 |
+| [Project 6](Project6.md) | Seerat Fatima  | 1 |
 | [Project 6](Project6.md) | Hifza Shakeel, Munazza Ishfaq Allies Shaista | 2 |
-| [Project 6](Project6.md) | Muneeza Amber Ejaz | 1 |
+| [Project 6](Project6.md) | Muneeza Amber Ejaz, Laiba Malik | 2 |
 | [Project 7](Project7.md) | Ayesha Asif, Faiqa Shazahad | 2 |
 | [Project 7](Project7.md) | Laibah Bakhtawar, Hadia Eman Malik | 2 |
 | [Project 7](Project7.md) | Noor ul Ain, Tanees Zahra | 2 |
