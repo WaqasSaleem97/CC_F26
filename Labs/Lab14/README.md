@@ -1496,7 +1496,7 @@ deprecation_warnings = False
 private_key_file = ~/.ssh/id_ed25519
 ```
 
-- **Save screenshot as:** `task11_ansible_cfg_aws_ec2.png` — content of `ansible.cfg` with plugin configuration.
+- **Save screenshot as:** `task11_ansible_cfg_aws_ec2.png` — content of `ansible.cfg` showing the default settings and SSH key path.
 
 2. **Create `inventory_aws_ec2.yaml`**:
 
