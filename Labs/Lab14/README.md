@@ -1494,9 +1494,6 @@ host_key_checking = False
 interpreter_python = /usr/bin/python3
 deprecation_warnings = False
 private_key_file = ~/.ssh/id_ed25519
-
-[inventory]
-enable_plugins = host_list, script, auto, yaml, ini, toml, amazon.aws.aws_ec2
 ```
 
 - **Save screenshot as:** `task11_ansible_cfg_aws_ec2.png` — content of `ansible.cfg` with plugin configuration.
