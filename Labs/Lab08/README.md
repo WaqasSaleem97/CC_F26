@@ -60,7 +60,7 @@ Keep every original evidence screenshot inside `Labs/Lab08/screenshots/`. Store 
 - [Task 1: Create an AWS Account and Enable the UAE Region](#task-1-create-an-aws-account-and-enable-the-uae-region)
 - [Task 2: Create IAM Admin and Lab8User Accounts](#task-2-create-iam-admin-and-lab8user-accounts)
 - [Task 3: Inspect VPC Resources in the UAE Region](#task-3-inspect-vpc-resources-in-the-uae-region)
-- [Task 4: Launch EC2 and Deploy Gitea with Docker Compose](#task-4-launch-ec2-and-deploy-gitea-with-docker-compose)
+- [Task 4: Launch EC2, SSH, install Docker & Docker Compose, deploy Gitea](#task-4--launch-ec2-ssh-install-docker--docker-compose-deploy-gitea)
 - [Cleanup: Remove Lab Resources](#cleanup-remove-lab-resources)
 - [Troubleshooting and Notes](#troubleshooting-and-notes)
 - [Summary](#summary)
@@ -306,53 +306,37 @@ In each screenshot show the console top bar with region set to me-central-1.
 
 ---
 
-## Task 4: Launch EC2 and Deploy Gitea with Docker Compose
+<a name="task-4-launch-ec2-and-deploy-gitea-with-docker-compose"></a>
+
+## Task 4 — Launch EC2, SSH, install Docker & Docker Compose, deploy Gitea
 
 Goal: Launch an EC2 instance named Lab8Machine, configure security group Lab8SecurityGroup allowing SSH from your IP, create an ED25519 key pair Lab8Key (.pem), SSH from Windows host, install Docker & Docker Compose, create compose.yaml from the repository, run docker compose up -d, allow inbound TCP port 3000, and open Gitea UI.
 
-### Steps
+### Steps and required screenshots:
 
 1. Open EC2 Console (Alt+S → "EC2") (me-central-1).  
-
-   ![EC2](images/12.png)
-
+![EC2](images/12.png)
    - Save screenshot as: `task4_open_ec2_console.png` — EC2 console landing page with region visible.
-
-   ![launch-instance](images/13.png)
-
+![launch-instance](images/13.png)
 2. Instance Launch configuration (during review before launching). Configure:
    - Name: Lab8Machine
-
    ![name-ec2](images/14.png)
-
-   - AMI: Amazon Linux 2023 (x86_64)
-
+   - AMI: Amazon Linux 2
    ![image-ec2](images/15.png)
-
    - Instance type: t3.micro
-
-   ![instance-type-reference](images/16.png)
-
+   ![t2-micro-ec2](images/16.png)
    - Security group: Create Lab8SecurityGroup with SSH from My IP
-
    ![security-group-ec2](images/17.png)
-
    - Storage: default
-
    ![storage-ec2](images/18.png)
-
    - Key pair: Create Lab8Key (ED25519, .pem) and download the .pem file to your Windows host  
-
    ![key-pair-ec2](images/19.png)
-
    Capture the final review page and the key download prompt:  
    - Save screenshot as: `task4_launch_instance_config.png` — final review page showing instance name, AMI, type, security group, key pair.
    - Save screenshot as: `task4_keypair_download.png` — Windows File Explorer showing Lab8Key.pem downloaded (do NOT open .pem contents).
 
-3. After launch, EC2 Instances list showing Lab8Machine in "running" state and public IPv4 visible.
-
-   ![public-ip-ec2](images/20.png)
-
+3. After launch, EC2 Instances list showing Lab8Machine in "running" state and public IPv4 visible. 
+![public-ip-ec2](images/20.png)
    - Save screenshot as: `task4_instance_running_console.png` — Instances table with Lab8Machine running and Public IPv4.
 
 4. On Windows host, run SSH using the downloaded .pem (PowerShell/Git Bash/Windows Terminal):  
@@ -375,26 +359,7 @@ Goal: Launch an EC2 instance named Lab8Machine, configure security group Lab8Sec
    Capture the terminal showing these commands run and successful outputs:  
    - Save screenshot as: `task4_ec2_install_docker_compose_started.png` — outputs of update/install and systemctl start.
 
-6. Create a working directory on EC2 and open the Compose file:
-
-   ```bash
-   mkdir -p ~/lab8
-   cd ~/lab8
-   vim compose.yaml
-   ```
-
-   Copy the Compose file from [Gitea](https://github.com/WaqasSaleem97/Gitea/blob/main/compose.yaml). For Gitea, use the current database environment-variable names below in the `gitea` service, matching the PostgreSQL service values. If the downloaded file uses legacy names such as `DB_TYPE` and `DB_HOST`, replace that environment block in your lab copy:
-
-   ```yaml
-   environment:
-     - GITEA__database__DB_TYPE=postgres
-     - GITEA__database__HOST=db:5432
-     - GITEA__database__NAME=gitea
-     - GITEA__database__USER=gitea
-     - GITEA__database__PASSWD=gitea
-   ```
-
-   The supplied `gitea` values are training-only database credentials. Keep port `3000:3000` published, and keep the PostgreSQL service internal to the Compose network. Capture the editor with this configuration:  
+6. Create/edit compose.yaml on the EC2 instance (sudo vim compose.yaml) and paste content from the repo: [Gitea](https://github.com/WaqasSaleem97/Gitea) . While pasting, capture the editor content:  
       - Save screenshot as: `task4_vim_compose_yaml_paste.png` — vim editor showing compose.yaml contents while pasted.
 
 7. Save and verify file exists:  
@@ -403,7 +368,7 @@ Goal: Launch an EC2 instance named Lab8Machine, configure security group Lab8Sec
 8. Add ec2-user to docker group, show groups before re-login, exit and reconnect, show groups after reconnect:
 
    ```bash
-   groups    # check current group membership
+   groups    # user does not docker permission
    sudo usermod -aG docker $USER
    groups    # before re-login
    exit
@@ -416,32 +381,23 @@ Goal: Launch an EC2 instance named Lab8Machine, configure security group Lab8Sec
 9. Run docker compose up -d from the directory with compose.yaml:
 
    ```bash
-   cd ~/lab8
-   docker compose config --quiet
    docker compose up -d
-   docker compose ps
    ```
    - Save screenshot as: `task4_docker_compose_up.png` — output of docker compose up -d showing containers starting.
 
-10. Edit the security group Lab8SecurityGroup inbound rules in the EC2 console: add a Custom TCP rule for port 3000 with source **My IP** and save. Capture the inbound rules after saving:  
-      - Save screenshot as: `task4_security_group_allow_3000.png` — security group inbound rules showing SSH and Custom TCP port 3000 restricted to your host public IP.
+10. Edit the security group Lab8SecurityGroup inbound rules in the EC2 console: add Custom TCP rule port 3000 source 0.0.0.0/0 and save. Capture the inbound rules after saving:  
+      - Save screenshot as: `task4_security_group_allow_3000.png` — security group inbound rules list showing SSH from My IP and Custom TCP 3000 anywhere.
 
 11. From your Windows browser navigate to: http://Public-IP:3000 — capture the Gitea setup/install page:  
       - Save screenshot as: `task4_gitea_install_page.png` — Gitea installation page in browser.
 
-12. Complete the Gitea installation using PostgreSQL host `db:5432`, database `gitea`, and the training database username/password from your Compose file. Set the application URL to `http://<public-IP>:3000/`, choose your own Gitea administrator password, and create a repository. Capture the created repository:  
+12. Complete initial Gitea setup (create admin user, create a repo) and capture Gitea showing the created repository:  
       - Save screenshot as: `task4_gitea_create_repo.png` — Gitea UI showing the created repository.
 
 13. Task 4 summary (combine evidence)  
       - Save screenshot as: `task4_summary.png` — single screenshot (or tiled screenshot) showing: EC2 Instances list with Lab8Machine running and public IP, security group inbound rules showing SSH and port 3000, and browser tab open to Gitea UI or repo list.
 
-Notes:
-
-- If http://Public-IP:3000 does not load, check instance status, docker compose logs, and security group inbound rules.
-- If you used different ports or file paths, document them in your Lab8 writeup.
-
-**Screenshot Required:**
-
+Screenshots Required:
 - `task4_open_ec2_console.png`
 - `task4_launch_instance_config.png`
 - `task4_keypair_download.png`
@@ -456,6 +412,10 @@ Notes:
 - `task4_gitea_install_page.png`
 - `task4_gitea_create_repo.png`
 - `task4_summary.png`
+
+Notes:
+- If http://Public-IP:3000 does not load, check instance status, docker compose logs, and security group inbound rules.
+- If you used different ports or file paths, document them in your Lab8 writeup.
 
 ---
 
