@@ -1875,10 +1875,16 @@ ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_e
 
 - **Save screenshot as:** `task12_ansible_play_t3_nano.png` — run for `instance_type_t3_nano`.
 
-9. **Update `ansible.cfg`** to use inventory by default. Add this line under `[defaults]`:
+9. **Update `ansible.cfg`** to set the default inventory and SSH user. Use this `[defaults]` section:
 
    ```ini
+   [defaults]
+   host_key_checking = False
+   interpreter_python = /usr/bin/python3
+   deprecation_warnings = False
+   private_key_file = ~/.ssh/id_ed25519
    inventory = ./inventory_aws_ec2.yaml
+   remote_user = ec2-user
    ```
 
    If Ansible reports a world-writable directory, run this from the `terraform_machine` directory so Ansible can load the project configuration:
@@ -1893,12 +1899,12 @@ ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_e
    ansible --version
    ```
 
-- **Save screenshot as:** `task12_ansible_cfg_inventory_default.png` — `ansible.cfg` with `inventory = ./inventory_aws_ec2.yaml`.
+- **Save screenshot as:** `task12_ansible_cfg_inventory_default.png` — `ansible.cfg` showing the default inventory and SSH user.
 
 10. **Run without `-i`** once Ansible loads your `ansible.cfg`:
 
 ```bash
-ansible-playbook -u ec2-user --private-key ~/.ssh/id_ed25519 -l instance_type_t3_micro my-playbook.yaml
+ansible-playbook --private-key ~/.ssh/id_ed25519 -l instance_type_t3_micro my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_t3_nano_no_i.png` — run on `t3.micro` using the default inventory (no `-i`).
