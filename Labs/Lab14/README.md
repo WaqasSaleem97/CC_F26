@@ -2331,7 +2331,7 @@ http {
 
     server {
         listen 443 ssl;
-        server_name {{ server_public_ip }};
+        server_name {{ public_ip.content }};
 
         ssl_certificate /etc/ssl/certs/selfsigned.crt;
         ssl_certificate_key /etc/ssl/private/selfsigned.key;
