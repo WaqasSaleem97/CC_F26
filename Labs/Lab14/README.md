@@ -1898,10 +1898,10 @@ ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_e
 10. **Run without `-i`** once Ansible loads your `ansible.cfg`:
 
 ```bash
-ansible-playbook -u ec2-user --private-key ~/.ssh/id_ed25519 -l instance_type_t3_nano my-playbook.yaml
+ansible-playbook -u ec2-user --private-key ~/.ssh/id_ed25519 -l instance_type_t3_micro my-playbook.yaml
 ```
 
-- **Save screenshot as:** `task12_ansible_play_t3_nano_no_i.png` — run using default inventory (no `-i`).
+- **Save screenshot as:** `task12_ansible_play_t3_nano_no_i.png` — run on `t3.micro` using the default inventory (no `-i`).
 
 **Screenshots Required:**
 
