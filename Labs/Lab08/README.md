@@ -365,12 +365,12 @@ Goal: Launch an EC2 instance named Lab8Machine, configure security group Lab8Sec
 5. Run the install commands on the EC2 shell:
 
    ```bash
-   sudo dnf update -y
-   sudo dnf install -y docker vim-enhanced
+   sudo yum update -y
+   sudo yum install -y docker
    sudo mkdir -p /usr/local/lib/docker/cli-plugins
-   sudo curl -fSL --retry 3 https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
+   sudo curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 -o /usr/local/lib/docker/cli-plugins/docker-compose
    sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
-   sudo systemctl enable --now docker
+   sudo systemctl start docker
    ```
    Capture the terminal showing these commands run and successful outputs:  
    - Save screenshot as: `task4_ec2_install_docker_compose_started.png` — outputs of update/install and systemctl start.
