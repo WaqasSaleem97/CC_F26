@@ -1102,7 +1102,11 @@ ansible-playbook -i hosts my-playbook.yaml
    ansible nginx -i hosts -b -m ansible.builtin.command -a '/usr/sbin/nginx -t'
    ```
 
-   Read the first `nginx: [emerg]` line for the failing directive or file. If the syntax test passes and Nginx still fails to start, run `sudo journalctl -u nginx -n 30 --no-pager` on the EC2 instance.
+   Read the first `nginx: [emerg]` line for the failing directive or file.
+
+   If Nginx reports `directive "server_name" is not terminated by ";"`, edit the reported line in `/etc/nginx/nginx.conf` on EC2. Use the instance's actual public IP followed by `;`, for example `server_name 192.0.2.10;`. Keep `server_name {{ public_ip.content }};` in `templates/nginx.conf.j2` in the Codespace. Run `sudo nginx -t` on EC2 to confirm the repair before rerunning the playbook.
+
+   If the syntax test passes and Nginx still fails to start, run `sudo journalctl -u nginx -n 30 --no-pager` on the EC2 instance.
 
 - **Save screenshot as:** `task7_ansible_play_web_deploy.png` — playbook output showing PHP/nginx tasks executed.
 
