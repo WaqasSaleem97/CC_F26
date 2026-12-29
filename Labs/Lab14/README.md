@@ -1893,12 +1893,6 @@ ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_e
    remote_user = ec2-user
    ```
 
-   If Ansible reports a world-writable directory, run this from the `terraform_machine` directory so Ansible can load the project configuration:
-
-   ```bash
-   chmod o-w .
-   ```
-
    Confirm that the `config file` line points to your project's `ansible.cfg`:
 
    ```bash
