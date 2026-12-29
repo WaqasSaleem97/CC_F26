@@ -1484,7 +1484,7 @@ terraform apply -auto-approve
 
 ## Task 11: Discover EC2 Instances with Dynamic Inventory
 
-Let Ansible discover EC2 instances dynamically via the `aws_ec2` inventory plugin.
+Let Ansible discover EC2 instances dynamically via the `amazon.aws.aws_ec2` inventory plugin.
 
 1. **Update `ansible.cfg`**:
 
@@ -1493,9 +1493,10 @@ Let Ansible discover EC2 instances dynamically via the `aws_ec2` inventory plugi
 host_key_checking = False
 interpreter_python = /usr/bin/python3
 deprecation_warnings = False
-
-enable_plugins = aws_ec2
 private_key_file = ~/.ssh/id_ed25519
+
+[inventory]
+enable_plugins = host_list, script, auto, yaml, ini, toml, amazon.aws.aws_ec2
 ```
 
 - **Save screenshot as:** `task11_ansible_cfg_aws_ec2.png` — content of `ansible.cfg` with plugin configuration.
@@ -1513,7 +1514,7 @@ Add initial content:
 
 ```yaml
 ---
-plugin: aws_ec2
+plugin: amazon.aws.aws_ec2
 regions:
   - ap-southeast-1
 ```
@@ -1608,18 +1609,21 @@ terraform output
 
 Verify the host keys of any new dev or prod instances as in [Task 2](#task-2-create-a-static-inventory-for-two-ec2-instances) before running Ansible plays on them.
 
-6. **Install `boto3` and `botocore`**:
+6. **Install the AWS collection and SDK for Ansible**:
 
 ```bash
-$(which python) -m pip install boto3 botocore
-```
-- Verify the version
-```bash
-$(which python) -c "import boto3, botocore; print(boto3.__version__)"
+ansible-galaxy collection install amazon.aws
+pipx inject ansible-core boto3 botocore
 ```
 
-- **Save screenshot as:** `task11_boto_install.png` — pip install output.
-- **Save screenshot as:** `task11_boto_version.png` — printed version line.
+Check the installed SDK versions in the `ansible-core` environment:
+
+```bash
+pipx runpip ansible-core show boto3 botocore
+```
+
+- **Save screenshot as:** `task11_boto_install.png` — AWS collection and SDK installation output.
+- **Save screenshot as:** `task11_boto_version.png` — installed SDK versions.
 
 7. **Check inventory graph**:
 
@@ -1652,7 +1656,7 @@ Augment the inventory plugin to group by tags and instance type, then limit play
 
 ```yaml
 ---
-plugin: aws_ec2
+plugin: amazon.aws.aws_ec2
 regions:
   - ap-southeast-1
 
@@ -1676,7 +1680,7 @@ ansible-inventory -i inventory_aws_ec2.yaml --graph
 
 ```yaml
 ---
-plugin: aws_ec2
+plugin: amazon.aws.aws_ec2
 regions:
   - ap-southeast-1
 
