@@ -1425,7 +1425,12 @@ resource "null_resource" "configure_server" {
   depends_on = [module.myapp-webserver]
 
   provisioner "local-exec" {
-    command = "ansible-playbook -i \"${self.triggers.webserver_public_ips_for_ansible},\" --private-key \"${pathexpand(var.private_key)}\" --user ec2-user my-playbook.yaml"
+    command = replace(<<-EOT
+      ansible-playbook -i "${self.triggers.webserver_public_ips_for_ansible}," \
+        --private-key "${pathexpand(var.private_key)}" --user ec2-user \
+        my-playbook.yaml
+    EOT
+    , "\r\n", "\n")
   }
 }
 ```
