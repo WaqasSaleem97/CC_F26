@@ -1621,13 +1621,25 @@ pipx runpip ansible-core show boto3 botocore
 - **Save screenshot as:** `task11_boto_install.png` — AWS SDK installation output.
 - **Save screenshot as:** `task11_boto_version.png` — installed SDK versions.
 
-7. **Install the AWS collection from GitHub, verify the plugin, and check the inventory graph**:
+7. **Install and check the EC2 inventory plugin**. Run these commands separately, in order:
 
-```bash
-ansible-galaxy collection install 'git+https://github.com/ansible-collections/amazon.aws.git,12.2.0' --no-deps
-ansible-doc -t inventory amazon.aws.aws_ec2
-ansible-inventory -i inventory_aws_ec2.yaml --graph
-```
+   Install the AWS collection from GitHub:
+
+   ```bash
+   ansible-galaxy collection install 'git+https://github.com/ansible-collections/amazon.aws.git,12.2.0' --no-deps
+   ```
+
+   Verify that Ansible can load the inventory plugin:
+
+   ```bash
+   ansible-doc -t inventory amazon.aws.aws_ec2
+   ```
+
+   Show the inventory graph:
+
+   ```bash
+   ansible-inventory -i inventory_aws_ec2.yaml --graph
+   ```
 
 - **Save screenshot as:** `task11_ansible_inventory_graph_initial.png` — graph output showing `@all`, `@ungrouped`, and `@aws_ec2` hosts.
 
