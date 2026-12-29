@@ -1436,17 +1436,10 @@ resource "null_resource" "configure_server" {
 
 - **Save screenshot as:** `task10_null_resource_main_tf.png` — `main.tf` showing `null_resource` block.
 
-2. **Destroy and recreate** the infrastructure. Apply just the web server module and its dependencies first, so you can verify the new hosts before Terraform invokes Ansible:
+2. **Destroy and recreate** the infrastructure. The full apply creates the EC2 instances and runs Ansible through `local-exec`:
 
 ```bash
 terraform destroy -auto-approve
-terraform apply -auto-approve -target=module.myapp-webserver
-terraform output
-```
-
-Register the new hosts' verified SSH keys in the Codespace as in [Task 2](#task-2-create-a-static-inventory-for-two-ec2-instances), then run the full apply to execute `local-exec`:
-
-```bash
 terraform apply -auto-approve
 ```
 
@@ -1470,17 +1463,10 @@ terraform apply -auto-approve
 
 - **Save screenshot as:** `task10_my_playbook_wait_for_ssh.png` — top wait play in file.
 
-4. **Destroy and apply again**, using the same two steps to provision the instances and then invoke Ansible:
+4. **Destroy and apply again** after adding the wait play:
 
 ```bash
 terraform destroy -auto-approve
-terraform apply -auto-approve
-terraform output
-```
-
-Register the new hosts' verified SSH keys in the Codespace as in [Task 2](#task-2-create-a-static-inventory-for-two-ec2-instances), then run the full apply to execute `local-exec`:
-
-```bash
 terraform apply -auto-approve
 ```
 
