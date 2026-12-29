@@ -1474,7 +1474,7 @@ terraform apply -auto-approve
 
 ```bash
 terraform destroy -auto-approve
-terraform apply -auto-approve -target=module.myapp-webserver
+terraform apply -auto-approve
 terraform output
 ```
 
