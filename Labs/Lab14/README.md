@@ -1875,11 +1875,23 @@ ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_e
 
 - **Save screenshot as:** `task12_ansible_play_t3_nano.png` — run for `instance_type_t3_nano`.
 
-9. **Update `ansible.cfg`** to use inventory by default:
+9. **Update `ansible.cfg`** to use inventory by default. Add this line under `[defaults]`:
 
-```ini
-inventory = ./inventory_aws_ec2.yaml
-```
+   ```ini
+   inventory = ./inventory_aws_ec2.yaml
+   ```
+
+   If Ansible reports a world-writable directory, run this from the `terraform_machine` directory so Ansible can load the project configuration:
+
+   ```bash
+   chmod o-w .
+   ```
+
+   Confirm that the `config file` line points to your project's `ansible.cfg`:
+
+   ```bash
+   ansible --version
+   ```
 
 - **Save screenshot as:** `task12_ansible_cfg_inventory_default.png` — `ansible.cfg` with `inventory = ./inventory_aws_ec2.yaml`.
 
