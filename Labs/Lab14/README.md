@@ -1606,10 +1606,9 @@ terraform output
 
 Verify the host keys of any new dev or prod instances as in [Task 2](#task-2-create-a-static-inventory-for-two-ec2-instances) before running Ansible plays on them.
 
-6. **Install the AWS collection and SDK for Ansible**:
+6. **Install the AWS SDK for Ansible**:
 
 ```bash
-ansible-galaxy collection install amazon.aws
 pipx inject ansible-core boto3 botocore
 ```
 
@@ -1619,12 +1618,14 @@ Check the installed SDK versions in the `ansible-core` environment:
 pipx runpip ansible-core show boto3 botocore
 ```
 
-- **Save screenshot as:** `task11_boto_install.png` — AWS collection and SDK installation output.
+- **Save screenshot as:** `task11_boto_install.png` — AWS SDK installation output.
 - **Save screenshot as:** `task11_boto_version.png` — installed SDK versions.
 
-7. **Check inventory graph**:
+7. **Install the AWS collection from GitHub, verify the plugin, and check the inventory graph**:
 
 ```bash
+ansible-galaxy collection install 'git+https://github.com/ansible-collections/amazon.aws.git,12.2.0' --no-deps
+ansible-doc -t inventory amazon.aws.aws_ec2
 ansible-inventory -i inventory_aws_ec2.yaml --graph
 ```
 
