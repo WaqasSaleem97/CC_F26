@@ -1671,7 +1671,7 @@ regions:
   - ap-southeast-1
 
 keyed_groups:
-  - key: tags
+  - key: ec2_tags
     prefix: tag
     separator: "_"
 ```
@@ -1695,7 +1695,7 @@ regions:
   - ap-southeast-1
 
 keyed_groups:
-  - key: tags
+  - key: ec2_tags
     prefix: tag
     separator: "_"
 
@@ -1838,7 +1838,7 @@ ansible-inventory -i inventory_aws_ec2.yaml --graph
 4. **Run on all instances**:
 
 ```bash
-ansible-playbook -i inventory_aws_ec2.yaml my-playbook.yaml
+ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_ed25519 my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_all.png` — output showing all dev+prod hosts configured.
@@ -1846,7 +1846,7 @@ ansible-playbook -i inventory_aws_ec2.yaml my-playbook.yaml
 5. **Run only on dev instances**:
 
 ```bash
-ansible-playbook -i inventory_aws_ec2.yaml -l tag_Name_dev_* my-playbook.yaml
+ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_ed25519 -l tag_Name_dev_* my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_dev_only.png` — filtered run for dev group.
@@ -1854,7 +1854,7 @@ ansible-playbook -i inventory_aws_ec2.yaml -l tag_Name_dev_* my-playbook.yaml
 6. **Run only on prod instances**:
 
 ```bash
-ansible-playbook -i inventory_aws_ec2.yaml -l tag_Name_prod_* my-playbook.yaml
+ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_ed25519 -l tag_Name_prod_* my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_prod_only.png` — filtered run for prod group.
@@ -1862,7 +1862,7 @@ ansible-playbook -i inventory_aws_ec2.yaml -l tag_Name_prod_* my-playbook.yaml
 7. **Run only on `t3.micro`** instances:
 
 ```bash
-ansible-playbook -i inventory_aws_ec2.yaml -l instance_type_t3_micro my-playbook.yaml
+ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_ed25519 -l instance_type_t3_micro my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_t3_micro.png` — run for `instance_type_t3_micro`.
@@ -1870,7 +1870,7 @@ ansible-playbook -i inventory_aws_ec2.yaml -l instance_type_t3_micro my-playbook
 8. **Run only on `t3.nano`** instances:
 
 ```bash
-ansible-playbook -i inventory_aws_ec2.yaml -l instance_type_t3_nano my-playbook.yaml
+ansible-playbook -i inventory_aws_ec2.yaml -u ec2-user --private-key ~/.ssh/id_ed25519 -l instance_type_t3_nano my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_t3_nano.png` — run for `instance_type_t3_nano`.
@@ -1883,10 +1883,10 @@ inventory = ./inventory_aws_ec2.yaml
 
 - **Save screenshot as:** `task12_ansible_cfg_inventory_default.png` — `ansible.cfg` with `inventory = ./inventory_aws_ec2.yaml`.
 
-10. Now you can simply run:
+10. **Run without `-i`** once Ansible loads your `ansible.cfg`:
 
 ```bash
-ansible-playbook -l instance_type_t3_nano my-playbook.yaml
+ansible-playbook -u ec2-user --private-key ~/.ssh/id_ed25519 -l instance_type_t3_nano my-playbook.yaml
 ```
 
 - **Save screenshot as:** `task12_ansible_play_t3_nano_no_i.png` — run using default inventory (no `-i`).
