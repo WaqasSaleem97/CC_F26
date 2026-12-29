@@ -548,6 +548,12 @@ interpreter_python = /usr/bin/python3
 
 - **Save screenshot as:** `task4_global_ansible_cfg.png` — content of `~/.ansible.cfg`.
 
+From the `terraform_machine` directory in your Codespace, remove write access for other users so Ansible can load the project’s `ansible.cfg` in later tasks:
+
+```bash
+chmod o-w .
+```
+
 2. **Remove `ansible_ssh_common_args`** from `hosts` (delete from all groups).  
    - **Save screenshot as:** `task4_hosts_without_common_args.png` — `hosts` after removal.
 
