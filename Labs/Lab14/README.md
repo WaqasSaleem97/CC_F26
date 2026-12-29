@@ -1317,7 +1317,7 @@ Fill with the Gitea + Postgres stack from instructions in **`compose.yaml`**.
 ```yaml
 services:
   gitea:
-    image: gitea/gitea:latest
+    image: gitea/gitea:28.0.0
     container_name: gitea
     environment:
       - DB_TYPE=postgres
@@ -1335,7 +1335,7 @@ services:
     networks:
       - webnet
   db:
-    image: postgres:alpine
+    image: postgres:17-alpine
     container_name: gitea_db
     environment:
       - POSTGRES_USER=gitea
