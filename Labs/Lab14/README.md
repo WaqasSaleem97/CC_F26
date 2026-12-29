@@ -1027,7 +1027,7 @@ http {
 
             # 🔴 This block is necessary for Php Website
             location ~ \.php$ {
-                include /etc/nginx/fastcgi_params;
+                include fastcgi_params;
                 fastcgi_pass unix:/run/php-fpm/www.sock;
                 fastcgi_index index.php;
                 fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
@@ -1074,7 +1074,6 @@ http {
         owner: root
         group: root
         mode: '0644'
-        validate: '/usr/sbin/nginx -t -c %s'
 
     - name: Restart nginx
       service:
@@ -1095,18 +1094,6 @@ http {
 ```bash
 ansible-playbook -i hosts my-playbook.yaml
 ```
-
-   The template task tests the rendered Nginx configuration before installing it. If a previous run already copied an invalid configuration, diagnose the active file from your Codespace:
-
-   ```bash
-   ansible nginx -i hosts -b -m ansible.builtin.command -a '/usr/sbin/nginx -t'
-   ```
-
-   Read the first `nginx: [emerg]` line for the failing directive or file.
-
-   If Nginx reports `directive "server_name" is not terminated by ";"`, edit the reported line in `/etc/nginx/nginx.conf` on EC2. Use the instance's actual public IP followed by `;`, for example `server_name 192.0.2.10;`. Keep `server_name {{ public_ip.content }};` in `templates/nginx.conf.j2` in the Codespace. Run `sudo nginx -t` on EC2 to confirm the repair before rerunning the playbook.
-
-   If the syntax test passes and Nginx still fails to start, run `sudo journalctl -u nginx -n 30 --no-pager` on the EC2 instance.
 
 - **Save screenshot as:** `task7_ansible_play_web_deploy.png` — playbook output showing PHP/nginx tasks executed.
 
