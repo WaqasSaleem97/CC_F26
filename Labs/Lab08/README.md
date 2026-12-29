@@ -321,7 +321,7 @@ Goal: Launch an EC2 instance named Lab8Machine, configure security group Lab8Sec
 2. Instance Launch configuration (during review before launching). Configure:
    - Name: Lab8Machine
    ![name-ec2](images/14.png)
-   - AMI: Amazon Linux 2
+   - AMI: Amazon Linux 2023 (x86_64)
    ![image-ec2](images/15.png)
    - Instance type: t3.micro
    ![t2-micro-ec2](images/16.png)
